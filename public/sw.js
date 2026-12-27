@@ -1,4 +1,4 @@
-const CACHE = 'ye-v7';
+const CACHE = 'ye-v8';
 const SHELL = ['/', '/style.css', '/app.js', '/wallpaper.jpg', '/shahada.jpg', '/bismillah.jpg', '/cover.jpg', '/icon-192.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
