@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة تحكم يوسف الروسي</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<header><h1 dir="ltr">YOUSEF ELROUSY</h1><p>لوحة التحكم</p></header>
+<p id="msg" role="status"></p>
+<form id="login" class="glass card" hidden>
+  <label>كلمة المرور<input type="password" name="password" autocomplete="current-password" required></label>
+  <button class="btn primary">دخول</button>
+</form>
+<main id="dash" hidden>
+  <div id="stats"></div>
+  <form id="video" class="glass card">
+    <h2 id="formTitle">إضافة فيديو</h2>
+    <label>رابط TikTok<input name="url" type="url" dir="ltr" required></label>
+    <label>العنوان<input name="title" maxlength="150" required></label>
+    <label>الوصف<textarea name="description" maxlength="600" rows="3"></textarea></label>
+    <label>تاريخ النشر<input name="published_at" type="date" required></label>
+    <label>الصورة المصغرة (حتى 2MB)<input name="file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+    <label class="check"><input name="notify" type="checkbox" checked> ابعت إشعار لكل المشتركين</label>
+    <button class="btn primary">حفظ</button>
+    <button class="btn" type="reset">مسح / إلغاء التعديل</button>
+  </form>
+  <section class="glass card"><h2>الفيديوهات</h2><div id="videos"></div></section>
+  <section class="glass card"><h2>إشعار تجريبي</h2>
+    <button class="btn" id="testMine">لجهازي ده بس</button><button class="btn" id="testAll">لكل المشتركين</button></section>
+  <section class="glass card"><h2>الاشتراكات</h2><div id="subs"></div></section>
+  <section class="glass card"><h2>سجل الإشعارات</h2><div id="log"></div></section>
+  <button class="btn" id="logout">تسجيل خروج</button>
+</main>
+<script src="/admin/admin.js" type="module"></script>
+</body>
+</html>

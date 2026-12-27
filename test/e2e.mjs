@@ -1,0 +1,104 @@
+// node test/e2e.mjs   (needs Playwright + Chromium; NODE_PATH may point at a global install)
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import { createRequire } from 'node:module';
+import { encrypt, vapidHeader, generateVapidKeys } from '../server/webpush.js';
+
+const ok = (name) => console.log('PASS', name);
+const u = (s) => Buffer.from(s, 'base64url');
+
+// 1. Encryption: decrypt as a browser would (RFC 8291).
+const ua = crypto.createECDH('prime256v1');
+const uaPub = ua.generateKeys();
+const auth = crypto.randomBytes(16);
+const msg = encrypt('مرحبا', uaPub.toString('base64url'), auth.toString('base64url'));
+const salt = msg.subarray(0, 16), asPub = msg.subarray(21, 21 + msg[20]), data = msg.subarray(21 + msg[20]);
+const h = (ikm, s, info, n) => Buffer.from(crypto.hkdfSync('sha256', ikm, s, info, n));
+const ikm = h(ua.computeSecret(asPub), auth, Buffer.concat([Buffer.from('WebPush: info\0'), uaPub, asPub]), 32);
+const d = crypto.createDecipheriv('aes-128-gcm', h(ikm, salt, 'Content-Encoding: aes128gcm\0', 16), h(ikm, salt, 'Content-Encoding: nonce\0', 12));
+d.setAuthTag(data.subarray(-16));
+const plain = Buffer.concat([d.update(data.subarray(0, -16)), d.final()]);
+assert.equal(plain.subarray(0, -1).toString(), 'مرحبا');
+ok('push payload encrypt/decrypt round trip');
+
+const keys = generateVapidKeys();
+const [, jwt] = /t=([^,]+)/.exec(vapidHeader('https://fcm.googleapis.com/x', keys, 'mailto:a@b.c'));
+const [a, b, sig] = jwt.split('.');
+const p = u(keys.publicKey);
+const pub = crypto.createPublicKey({ format: 'jwk', key: { kty: 'EC', crv: 'P-256', x: p.subarray(1, 33).toString('base64url'), y: p.subarray(33).toString('base64url') } });
+assert.ok(crypto.verify('sha256', Buffer.from(`${a}.${b}`), { key: pub, dsaEncoding: 'ieee-p1363' }, u(sig)));
+ok('VAPID signature verifies');
+
+// 2. Server + API.
+process.env.ADMIN_PASSWORD = 'test-password-123';
+process.env.PORT = '3999';
+process.env.DATA_DIR = fs.mkdtempSync(`${os.tmpdir()}/ye-`);
+const { server } = await import('../server/index.js');
+const B = 'http://localhost:3999';
+const call = (path, method = 'GET', body, cookie = '') => fetch(B + path, { method, headers: { 'Content-Type': 'application/json', cookie }, body: body && JSON.stringify(body) });
+assert.equal((await call('/api/admin/dashboard')).status, 401);
+assert.equal((await call('/api/admin/login', 'POST', { password: 'wrong' })).status, 401);
+const login = await call('/api/admin/login', 'POST', { password: 'test-password-123' });
+const cookie = login.headers.get('set-cookie').split(';')[0];
+ok('admin protected, login works');
+const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/fake', keys: { p256dh: uaPub.toString('base64url'), auth: auth.toString('base64url') } };
+for (let i = 0; i < 2; i++) assert.equal((await call('/api/subscribe', 'POST', { subscription: sub, visitorId: 'v', deviceId: 'd' })).status, 200);
+let dash = await (await call('/api/admin/dashboard', 'GET', null, cookie)).json();
+assert.equal(dash.stats.devices, 1);
+assert.equal((await call('/api/subscribe', 'POST', { subscription: { ...sub, endpoint: 'https://localhost/x' }, visitorId: 'v', deviceId: 'd' })).status, 400);
+await call('/api/unsubscribe', 'POST', { endpoint: sub.endpoint });
+ok('subscribe, no duplicates, unknown hosts rejected, unsubscribe');
+const video = { url: 'https://www.tiktok.com/@2yosef242/video/1', title: 'فيديو اختبار', description: 'وصف', published_at: '2026-12-28' };
+assert.equal((await call('/api/admin/videos', 'POST', video)).status, 401);
+assert.equal((await call('/api/admin/videos', 'POST', { ...video, url: 'https://evil.com' }, cookie)).status, 400);
+assert.equal((await call('/api/admin/videos', 'POST', video, cookie)).status, 200);
+assert.equal((await call('/api/admin/videos/1', 'PUT', { ...video, title: 'معدل' }, cookie)).status, 200);
+assert.equal((await (await call('/api/videos')).json())[0].title, 'معدل');
+assert.equal((await fetch(`${B}/..%2f..%2fserver%2findex.js`)).status, 404);
+ok('video add/edit, validation, path traversal blocked');
+
+// 3. UI in a real browser.
+const { chromium } = createRequire(import.meta.url)(process.env.NODE_PATH ? `${process.env.NODE_PATH}/playwright` : 'playwright');
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 412, height: 915 }, hasTouch: true });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+const shots = process.env.SHOTS || process.env.DATA_DIR;
+const visible = (s) => page.locator(s).isVisible();
+await page.goto(B);
+await page.waitForTimeout(2500);
+await page.screenshot({ path: `${shots}/1-lock.png` });
+await page.mouse.move(200, 600); await page.mouse.down(); await page.mouse.move(200, 300, { steps: 5 }); await page.mouse.up();
+await page.waitForSelector('#modal:not([hidden])');
+await page.screenshot({ path: `${shots}/2-modal.png` });
+await page.click('#modalClose');
+await page.screenshot({ path: `${shots}/3-home.png` });
+await page.click('#appTiktok');
+await page.waitForSelector('.video');
+await page.screenshot({ path: `${shots}/4-tiktok.png` });
+await page.click('#tiktok .back');
+await page.mouse.move(200, 120); await page.mouse.down(); await page.mouse.move(200, 500, { steps: 5 }); await page.mouse.up(); assert.ok(await visible('#center'));
+await page.click('#homebar'); assert.ok(await visible('#home'));
+await page.click('#btnSilent'); assert.ok(await visible('#sbSilent'));
+await page.click('#btnUp'); assert.ok(await visible('#volume'));
+await page.click('#btnPower'); assert.ok(await visible('#off'));
+await page.click('#btnPower'); assert.ok(await visible('#lock'));
+await page.click('#btnPower', { delay: 1000 }); await page.click('#btnPower', { delay: 1000 }).catch(() => {});
+await page.waitForTimeout(300);
+if (await visible('#shutdown')) await page.click('#doOff');
+await page.click('#btnPower', { delay: 1000 }); await page.waitForTimeout(1800);
+assert.ok(await visible('#lock') && !(await visible('#off')));
+ok('lock, swipe, apps, hardware buttons, power off and boot');
+await page.goto(`${B}/admin/`);
+await page.fill('input[name=password]', 'test-password-123');
+await page.click('#login button');
+await page.waitForSelector('#dash:not([hidden])');
+await page.screenshot({ path: `${shots}/5-admin.png` });
+ok('admin dashboard in browser');
+console.log('console errors:', errors.filter((e) => !e.includes('401')));
+await browser.close();
+server.close();
+process.exit(0);

@@ -1,0 +1,26 @@
+name: Offline APK
+on:
+  push:
+    branches: [main]
+    paths: ["android-offline/**", ".github/workflows/apk-offline.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - name: Build
+        working-directory: android-offline
+        run: gradle --no-daemon assembleDebug
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android-offline/app/build/outputs/apk/debug/app-debug.apk yousef-elrousy.apk
+          gh release create "apk-${{ github.run_number }}" yousef-elrousy.apk --title "YOUSEF ELROUSY APK ${{ github.run_number }}" --notes "Offline test build, no notifications."

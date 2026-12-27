@@ -1,0 +1,10 @@
+body{padding:0 12px 40px;user-select:auto}
+#login,#dash{width:100%;max-width:640px}
+label{display:block;text-align:start;margin-top:10px;font-size:14px}
+input,textarea{display:block;width:100%;margin-top:4px;padding:11px;border-radius:12px;border:1px solid #fff3;background:#0008;color:#fff;font:inherit;color-scheme:dark}
+.check input{display:inline;width:auto}
+#msg{color:#ffb27a;margin:8px;text-align:center;position:sticky;top:0;z-index:2}
+#stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+#stats div{background:#ffffff12;border-radius:18px;padding:14px;text-align:center}#stats b{display:block;font-size:28px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;text-align:start;border-bottom:1px solid #fff2;padding:9px 0;font-size:13px;overflow-wrap:anywhere}
+.row button{background:#fff2;border-radius:9px;padding:6px 10px}

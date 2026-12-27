@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YOUSEF ELROUSY</title>
+<meta name="description" content="THE RUSSIAN IS HERE.">
+<meta name="theme-color" content="#07070b">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><h1 dir="ltr">YOUSEF ELROUSY</h1><p dir="ltr">THE RUSSIAN IS HERE.</p></header>
+
+<main id="stage">
+<div id="phone" dir="ltr">
+  <button class="hw silent" id="btnSilent" aria-label="Silent mode"></button>
+  <button class="hw volup" id="btnUp" aria-label="Volume up"></button>
+  <button class="hw voldown" id="btnDown" aria-label="Volume down"></button>
+  <button class="hw power" id="btnPower" aria-label="Power"></button>
+
+  <div id="screen">
+    <div class="wall"><i></i><b></b></div>
+    <div id="statusbar"><span id="sbTime"></span><span class="right"><span id="sbSilent" hidden>🔕</span><span id="sbNet"></span><span id="sbBatt"></span></span></div>
+    <button id="island" aria-label="Dynamic Island"><span id="islandText"></span></button>
+
+    <section id="lock" class="view">
+      <div id="lockDate"></div>
+      <div id="lockTime"></div>
+      <div id="lockNotes"></div>
+      <button id="unlock">⌃ اسحب لفوق للفتح</button>
+    </section>
+
+    <section id="home" class="view" hidden>
+      <div class="apps">
+        <button class="app" id="appTiktok"><span class="ico tt">♪</span><small>TikTok</small></button>
+        <a class="app" href="https://wa.me/201146658306" target="_blank" rel="noopener"><span class="ico wa">✆</span><small>WhatsApp</small></a>
+      </div>
+    </section>
+
+    <section id="tiktok" class="view sheet" hidden dir="rtl">
+      <div class="bar"><button class="back">‹ رجوع</button><strong>TikTok</strong></div>
+      <div class="scroll">
+        <img class="banner" src="/cover.jpg" alt="أشهد أن علياً ولي الله">
+        <div class="profile"><img src="/icon-192.png" alt=""><h2 dir="ltr">@2yosef242</h2>
+          <a class="btn primary" href="https://www.tiktok.com/@2yosef242" target="_blank" rel="noopener">افتح الحساب على TikTok</a></div>
+        <div id="videos"></div>
+      </div>
+    </section>
+
+    <section id="center" class="view sheet" hidden dir="rtl">
+      <div class="bar"><button class="back">‹ رجوع</button><strong>مركز الإشعارات</strong></div>
+      <div class="scroll">
+        <img class="banner" src="/shahada.jpg" alt="لا إله إلا الله محمد رسول الله">
+        <div class="glass card"><p id="pushStatus" role="status"></p>
+          <button class="btn primary" id="btnSubscribe">ACTIVATE NOTIFICATIONS</button>
+          <button class="btn" id="btnUnsubscribe" hidden>إلغاء الاشتراك</button></div>
+        <div id="notes"></div>
+      </div>
+    </section>
+
+    <div id="modal" hidden dir="rtl">
+      <div class="glass card">
+        <h2>الروسي نزل فيديو جديد؟ متفوتوش!</h2>
+        <p>تابع YOUSEF ELROUSY وفعّل الإشعارات عشان يوصلك خبر كل فيديو جديد أول ما ينزل.</p>
+        <a class="btn primary" href="https://www.tiktok.com/@2yosef242" target="_blank" rel="noopener">FOLLOW ON TIKTOK</a>
+        <button class="btn" id="modalSubscribe">ACTIVATE NOTIFICATIONS</button>
+        <p id="modalStatus" role="status"></p>
+        <button class="link" id="modalClose">مش دلوقتي</button>
+      </div>
+    </div>
+
+    <div id="volume" hidden><i></i></div>
+    <button id="homebar" aria-label="Home"></button>
+    <div id="off" hidden></div>
+    <div id="shutdown" hidden dir="rtl"><button class="btn" id="doOff">⏻ إطفاء الهاتف</button><button class="btn" id="cancelOff">إلغاء</button></div>
+  </div>
+</div>
+</main>
+<script src="/app.js" type="module"></script>
+</body>
+</html>
