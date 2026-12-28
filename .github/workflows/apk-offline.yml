@@ -21,7 +21,12 @@ jobs:
           KEY_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$KEY_B64" ]; then
-            echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/app.p12"
+            CLEAN=$(printf '%s' "$KEY_B64" | tr -cd 'A-Za-z0-9+/=')
+            KEY_PASS=$(printf '%s' "$KEY_PASS" | tr -cd 'A-Za-z0-9')
+            # Only lengths are reported, never the values.
+            fail() { echo "::error::$1 (key length ${#CLEAN}, expected 3456; password length ${#KEY_PASS}, expected 32)"; exit 1; }
+            printf '%s' "$CLEAN" | base64 -d > "$RUNNER_TEMP/app.p12" || fail "KEYSTORE_BASE64 is not valid"
+            openssl pkcs12 -in "$RUNNER_TEMP/app.p12" -passin "pass:$KEY_PASS" -noout || fail "The key and password do not match"
             echo "KEYSTORE_FILE=$RUNNER_TEMP/app.p12" >> "$GITHUB_ENV"
             echo "KEYSTORE_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
           fi
