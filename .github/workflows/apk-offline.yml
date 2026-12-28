@@ -22,6 +22,8 @@ jobs:
         run: |
           if [ -n "$KEY_B64" ]; then
             CLEAN=$(printf '%s' "$KEY_B64" | tr -cd 'A-Za-z0-9+/=')
+            # Drop anything pasted before the key itself (it always starts with MII).
+            case "$CLEAN" in *MII*) CLEAN="MII${CLEAN#*MII}" ;; esac
             KEY_PASS=$(printf '%s' "$KEY_PASS" | tr -cd 'A-Za-z0-9')
             # Only lengths are reported, never the values.
             fail() { echo "::error::$1 (key length ${#CLEAN}, expected 3456; password length ${#KEY_PASS}, expected 32)"; exit 1; }
