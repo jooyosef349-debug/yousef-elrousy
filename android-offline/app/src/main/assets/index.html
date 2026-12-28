@@ -430,4 +430,30 @@ document.querySelector('#appTiktok').addEventListener('click',()=>{drawPicks();
 fetch('https://raw.githubusercontent.com/jooyosef349-debug/yousef-elrousy/main/videos.json',{cache:'no-store'})
 .then(r=>r.ok?r.json():Promise.reject()).then(l=>{if(Array.isArray(l)&&l.length){picks=l.slice(0,4);drawPicks();}}).catch(()=>{});});
 </script>
+<style>
+#hello{margin:14px 16px 0;text-align:center;font-weight:700;font-size:18px;text-shadow:0 1px 8px #000;transition:opacity .4s,transform .4s}
+#hello.out{opacity:0;transform:translateY(8px)}
+.app:active .ico{transform:scale(.72)}
+#home:not([hidden]) .app{animation:pop .5s cubic-bezier(.2,1.6,.4,1) backwards}
+#home .app:nth-child(2){animation-delay:.07s}#home .app:nth-child(3){animation-delay:.14s}#home .app:nth-child(4){animation-delay:.21s}
+@keyframes pop{from{opacity:0;transform:scale(.4)}}
+@media (prefers-reduced-motion:reduce){#home .app{animation:none!important}}
+</style>
+<script>
+(()=>{
+// Welcome phrase on the lock screen, a different one each time.
+const lines=['ادخل مستنيك يا حبيبي ❤️','لايكك الجميل بيفرق معايا 🫶','سيبلي كومنتك المتين 💬','اكسبلورك الجميل يا غالي 🚀','اعادة نشر منك تفرق 🔁','حبيبي اللي دايماً منور 🌟'];
+const hello=document.createElement('p');hello.id='hello';hello.dir='rtl';document.querySelector('#lockTime').after(hello);
+let i=Math.floor(Math.random()*lines.length);hello.textContent=lines[i];
+setInterval(()=>{hello.classList.add('out');setTimeout(()=>{i=(i+1)%lines.length;hello.textContent=lines[i];hello.classList.remove('out')},400)},3500);
+// Soft sounds; the silent switch and volume buttons still apply.
+let ctx;
+function note(f,at){let v=.5;try{if(localStorage.getItem('silent')==='1')return;v=Number(localStorage.getItem('volume')??.5)}catch{}
+if(!v)return;ctx||=new AudioContext();const t=ctx.currentTime+at,o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;
+g.gain.setValueAtTime(v*.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.2);}
+document.querySelectorAll('.apps .app').forEach(a=>a.addEventListener('click',()=>{note(660,0);note(990,.06)}));
+const home=document.querySelector('#home');let was=home.hidden;
+new MutationObserver(()=>{if(was&&!home.hidden&&!document.querySelector('#lock:not([hidden])')){note(1175,.12);note(1568,.22)}was=home.hidden}).observe(home,{attributes:true,attributeFilter:['hidden']});
+})();
+</script>
 </body></html>
