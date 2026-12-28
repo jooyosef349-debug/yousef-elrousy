@@ -12,12 +12,16 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
+    private static final String LIVE = "https://jooyosef349-debug.github.io/yousef-elrousy/app.html";
+    private static final String BUNDLED = "file:///android_asset/index.html";
     private WebView web;
 
     @Override
@@ -32,6 +36,16 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 showState();
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame() && LIVE.equals(request.getUrl().toString())) view.loadUrl(BUNDLED);
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
+                if (request.isForMainFrame() && LIVE.equals(request.getUrl().toString())) view.loadUrl(BUNDLED);
             }
 
             // TikTok and WhatsApp links leave the app.
@@ -55,7 +69,8 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        web.loadUrl("file:///android_asset/index.html");
+        // The live page, so changes arrive by themselves; the bundled copy is used offline.
+        web.loadUrl(LIVE);
         setContentView(web);
     }
 
