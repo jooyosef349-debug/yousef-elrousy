@@ -11,7 +11,7 @@ icon = ('<a class="app" href="' + apk + '"><span class="ico" style="background:l
         '<path d="M12 3v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg></span><small>تنزيل</small></a>')
 s, n = re.subn(r'(<div class="apps">.*?)(\s*</div>)', lambda m: m[1] + icon + m[2], s, count=1, flags=re.S)
 assert n == 1
-s = s.replace('</body>', '<style>.apps{gap:32px}</style></body>') if '</body>' in s else s + '<style>.apps{gap:32px}</style>'
+s = s.replace('</body>', '<style>.apps{gap:20px}</style></body>') if '</body>' in s else s + '<style>.apps{gap:20px}</style>'
 os.makedirs('_site', exist_ok=True)
 open('_site/index.html', 'w', encoding='utf-8').write(s)
 shutil.copy('public/icon-192.png', '_site/icon.png')
