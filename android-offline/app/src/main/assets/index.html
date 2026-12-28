@@ -99,6 +99,7 @@ body{padding-inline:16px}
         <button class="app" id="appTiktok"><span class="ico tt">♪</span><small>TikTok</small></button>
         <a class="app" href="https://wa.me/201146658306" target="_blank" rel="noopener"><span class="ico wa">✆</span><small>WhatsApp</small></a>
         <a class="app" href="https://www.facebook.com/share/1HAmSzVWCF/" target="_blank" rel="noopener"><span class="ico" style="background:#1877f2;font:700 52px Arial,sans-serif">f</span><small>Facebook</small></a>
+        <button class="app" id="appUpdates"><span class="ico" style="background:linear-gradient(135deg,#fe2c55,#ff7a2f)">⟳</span><small>التحديثات</small></button>
       </div>
     </section>
 
@@ -110,6 +111,15 @@ body{padding-inline:16px}
           <a class="btn primary" href="https://www.tiktok.com/@2yosef242" target="_blank" rel="noopener">افتح الحساب على TikTok</a></div>
         <iframe id="feed" title="فيديوهات @2yosef242" allow="autoplay; encrypted-media; fullscreen" style="width:100%;height:600px;border:0;border-radius:16px;background:#fff" hidden></iframe>
         <div id="videos" hidden></div>
+      </div>
+    </section>
+
+    <section id="updates" class="view sheet" hidden dir="rtl">
+      <div class="bar"><button class="back">‹ رجوع</button><strong>التحديثات</strong></div>
+      <div class="scroll">
+        <p id="updStatus"></p>
+        <a class="btn primary" id="updBtn" href="https://github.com/jooyosef349-debug/yousef-elrousy/releases/latest/download/yousef-elrousy.apk" hidden>⬇ حدّث التطبيق</a>
+        <div id="updList"></div>
       </div>
     </section>
 
@@ -249,7 +259,7 @@ $('#btnSilent').onclick = () => {
 };
 
 /* ---- screens ---- */
-const views = ['lock', 'home', 'tiktok', 'center'];
+const views = ['lock', 'home', 'tiktok', 'center', 'updates'];
 let current = 'lock';
 let locked = true;
 let power = 'on'; // on | sleep | off
@@ -351,6 +361,34 @@ function refresh() {
   $('#notes').replaceChildren(el('p', { className: 'card', textContent: 'الإشعارات لسه مش متفعلة في النسخة دي.' }));
 }
 $('#appTiktok').onclick = () => { show('tiktok'); refresh(); };
+
+/* ---- updates: compares the installed build (set by the app) with the newest release ---- */
+async function checkUpdates() {
+  const status = $('#updStatus'), button = $('#updBtn'), list = $('#updList');
+  status.textContent = 'بندور على تحديثات...';
+  button.hidden = true;
+  list.replaceChildren();
+  try {
+    const res = await fetch('https://api.github.com/repos/jooyosef349-debug/yousef-elrousy/releases?per_page=10', { cache: 'no-store' });
+    if (!res.ok) throw new Error(res.status);
+    // Release "apk-N" is Android versionCode 6 + N.
+    const releases = (await res.json())
+      .filter((r) => /^apk-\d+$/.test(r.tag_name) && r.assets.some((a) => a.name === 'yousef-elrousy.apk'))
+      .map((r) => ({ code: 6 + Number(r.tag_name.slice(4)), date: r.published_at, notes: r.body || '' }))
+      .sort((a, b) => b.code - a.code);
+    if (!releases.length) throw new Error('empty');
+    const newer = releases[0].code > (window.APP_VERSION || 0);
+    status.textContent = newer ? 'فيه تحديث جديد 🔥' : 'أنت على أحدث نسخة ✅';
+    button.hidden = !newer;
+    for (const r of releases.filter((r) => /[\u0600-\u06FF]/.test(r.notes)).slice(0, 5)) {
+      const date = new Date(r.date).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
+      list.append(el('p', { style: 'white-space:pre-line' }, el('b', { textContent: date }), '\n' + r.notes));
+    }
+  } catch {
+    status.textContent = 'مقدرناش نشوف التحديثات. اتأكد من النت وجرب تاني.';
+  }
+}
+$('#appUpdates')?.addEventListener('click', () => { show('updates'); checkUpdates(); });
 function openCenter() { show('center'); refresh(); updateStatus(); }
 
 function updateStatus() {

@@ -40,4 +40,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp android-offline/app/build/outputs/apk/debug/app-debug.apk yousef-elrousy.apk
-          gh release create "apk-${{ github.run_number }}" yousef-elrousy.apk --title "YOUSEF ELROUSY APK ${{ github.run_number }}" --notes "Offline test build, no notifications."
+          gh release create "apk-${{ github.run_number }}" yousef-elrousy.apk --title "YOUSEF ELROUSY APK ${{ github.run_number }}" --notes-file android-offline/NOTES.txt

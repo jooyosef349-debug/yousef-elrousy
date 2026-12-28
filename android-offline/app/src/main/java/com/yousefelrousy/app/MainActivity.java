@@ -67,6 +67,12 @@ public class MainActivity extends Activity {
 
     // Once everything is allowed, the page stops asking.
     private void showState() {
+        if (web != null) {
+            try {
+                web.evaluateJavascript("window.APP_VERSION=" + getPackageManager().getPackageInfo(getPackageName(), 0).versionCode, null);
+            } catch (PackageManager.NameNotFoundException ignored) {
+            }
+        }
         if (web != null && enabled()) {
             web.evaluateJavascript("try{localStorage.setItem('welcomed','1')}catch(e){}"
                 + "document.querySelector('#modal').hidden=true;"
