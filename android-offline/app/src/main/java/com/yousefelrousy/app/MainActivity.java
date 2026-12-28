@@ -3,6 +3,7 @@ package com.yousefelrousy.app;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.NotificationManager;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.provider.Settings;
@@ -17,15 +18,22 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
+    private WebView web;
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        WebView web = new WebView(this);
+        web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         web.setBackgroundColor(0xFF07070B);
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                showState();
+            }
+
             // TikTok and WhatsApp links leave the app.
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -49,6 +57,28 @@ public class MainActivity extends Activity {
         });
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
+    }
+
+    private boolean enabled() {
+        NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        String allowed = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+        return manager.areNotificationsEnabled() && allowed != null && allowed.contains(getPackageName() + "/");
+    }
+
+    // Once everything is allowed, the page stops asking.
+    private void showState() {
+        if (web != null && enabled()) {
+            web.evaluateJavascript("try{localStorage.setItem('welcomed','1')}catch(e){}"
+                + "document.querySelector('#modal').hidden=true;"
+                + "document.querySelectorAll('a[href=\\'app://notifications\\']').forEach(a=>a.textContent='إشعارات التطبيق مفعلة ✅');", null);
+        }
+    }
+
+    // Runs when coming back from the settings screen.
+    @Override
+    protected void onResume() {
+        super.onResume();
+        showState();
     }
 
     private boolean askForPermission() {
