@@ -30,6 +30,12 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
+                if (!request.isForMainFrame()) {
+                    // The embedded feed may load itself; a tapped video opens in TikTok.
+                    String path = uri.getPath();
+                    if ("https".equals(uri.getScheme()) && path != null && path.startsWith("/embed")) return false;
+                    if (!"https".equals(uri.getScheme()) || !request.hasGesture()) return true;
+                }
                 if ("app".equals(uri.getScheme())) {
                     if ("test".equals(uri.getHost())) test(); else enable();
                 } else if ("https".equals(uri.getScheme())) {
