@@ -457,26 +457,25 @@ new MutationObserver(()=>{if(was&&!home.hidden&&!document.querySelector('#lock:n
 })();
 </script>
 <style>
-#ayahBox{position:absolute;left:14px;right:14px;bottom:44px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
-#ayahCard{width:100%;box-sizing:border-box;max-height:230px;overflow-y:auto;background:#000a;border:1px solid #fff3;border-radius:18px;padding:14px;color:#fff}
-#ayahText{margin:0;font-size:20px;line-height:1.9;font-family:"Amiri","Noto Naskh Arabic",serif}
-#ayahRef{display:block;margin-top:6px;font-size:12px;opacity:.75}
-#ayahBtn{border:0;border-radius:99px;padding:11px 26px;font:700 16px inherit;font-family:inherit;color:#fff;background:linear-gradient(90deg,#fe2c55,#ff7a2f)}
-#cheer{margin:0;font-weight:700;font-size:15px;text-shadow:0 1px 6px #000}
+#ayahCard{position:absolute;left:14px;right:14px;bottom:100px;box-sizing:border-box;background:#000a;border:1px solid #fff3;border-radius:18px;padding:12px 14px;color:#fff;text-align:center;pointer-events:none;transition:opacity .6s}
+#ayahCard.out{opacity:0}
+#ayahText{margin:0;font-size:19px;line-height:1.85;font-family:"Amiri","Noto Naskh Arabic",serif}
+#ayahRef{display:block;margin-top:6px;font-size:11px;opacity:.75}
 </style>
 <script>
 (()=>{
-// A random verse per press. quran.js holds all 6236 verses (Tanzil text) and loads only when needed.
-const cheers=['ادخل مستنيك يا حبيبي ❤️','لايكك الجميل بيفرق معايا 🫶','سيبلي كومنتك المتين 💬','اكسبلورك الجميل يا غالي 🚀','اعادة نشر منك تفرق 🔁','حبيبي اللي دايماً منور 🌟','فولو لو لسه مش معانا ✨','ابعته لصاحبك اللي هيفهمه 📩'];
-const box=document.createElement('div');box.id='ayahBox';box.dir='rtl';
-box.innerHTML='<div id="ayahCard"><p id="ayahText">اضغط الزرار تظهر آية</p><small id="ayahRef"></small></div><button id="ayahBtn">📖 آية جديدة</button><p id="cheer"></p>';
-document.querySelector('#home').append(box);
-const $=s=>box.querySelector(s);let loading,last=-1;
-const load=()=>loading||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='quran.js';s.onload=ok;s.onerror=()=>{loading=null;s.remove();no()};document.head.append(s)});
-$('#ayahBtn').addEventListener('click',()=>load().then(()=>{const q=window.QURAN;let n=Math.floor(Math.random()*6236),i=0;const num=n+1;while(n>=q.v[i].length)n-=q.v[i++].length;
-$('#ayahText').textContent=q.v[i][n];$('#ayahRef').textContent='سورة '+q.names[i]+' - آية '+(n+1).toLocaleString('ar-EG')+' · النص: Tanzil.net';$('#ayahCard').scrollTop=0;
-let c;do c=Math.floor(Math.random()*cheers.length);while(c===last);last=c;$('#cheer').textContent=cheers[c];})
-.catch(()=>{$('#ayahText').textContent='مقدرناش نجيب الآية. اتأكد من النت وجرب تاني.';}));
+// A random verse on the lock screen, changing by itself. Only whole verses short enough to fit are picked.
+const card=document.createElement('div');card.id='ayahCard';card.dir='rtl';card.hidden=true;
+card.innerHTML='<p id="ayahText"></p><small id="ayahRef"></small>';
+const lock=document.querySelector('#lock');lock.append(card);
+function next(q,pool){const [i,n]=pool[Math.floor(Math.random()*pool.length)];
+card.querySelector('#ayahText').textContent=q.v[i][n];
+card.querySelector('#ayahRef').textContent='سورة '+q.names[i]+' - آية '+(n+1).toLocaleString('ar-EG')+' · النص: Tanzil.net';
+card.hidden=false;card.classList.remove('out');
+setTimeout(()=>{card.classList.add('out');setTimeout(()=>next(q,pool),600)},Math.max(9000,q.v[i][n].length*90));}
+const s=document.createElement('script');s.src='quran.js';
+s.onload=()=>{const q=window.QURAN,pool=[];q.v.forEach((sura,i)=>sura.forEach((t,n)=>{if(t.length<=220)pool.push([i,n])}));next(q,pool)};
+document.head.append(s);
 })();
 </script>
 </body></html>
