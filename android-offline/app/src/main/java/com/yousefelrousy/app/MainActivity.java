@@ -1,6 +1,12 @@
 package com.yousefelrousy.app;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.provider.Settings;
+import android.widget.Toast;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
@@ -24,7 +30,9 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                if ("https".equals(uri.getScheme())) {
+                if ("app".equals(uri.getScheme())) {
+                    if ("test".equals(uri.getHost())) test(); else enable();
+                } else if ("https".equals(uri.getScheme())) {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, uri));
                     } catch (ActivityNotFoundException ignored) {
@@ -35,5 +43,35 @@ public class MainActivity extends Activity {
         });
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
+    }
+
+    private boolean askForPermission() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
+            return true;
+        }
+        return false;
+    }
+
+    // Step 1: allow notifications. Step 2 (pressing again): allow reading TikTok's notifications.
+    private void enable() {
+        if (askForPermission()) return;
+        String allowed = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+        if (allowed != null && allowed.contains(getPackageName())) {
+            Toast.makeText(this, "الإشعارات مفعلة ✅", Toast.LENGTH_LONG).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+            .setTitle("قراءة إشعارات TikTok")
+            .setMessage("عشان يوصلك لايف وفيديوهات الروسي باسم التطبيق، محتاجين إذن قراءة الإشعارات. "
+                + "الإذن ده من أندرويد بيسمح للتطبيق يشوف كل إشعارات الموبايل، وإحنا بنستخدم إشعارات TikTok "
+                + "اللي عن يوسف بس، ومبنحفظش محتواها ولا بنبعت أي حاجة. تقدر تقفله في أي وقت من الإعدادات.")
+            .setPositiveButton("موافق، افتح الإعدادات", (d, w) -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
+            .setNegativeButton("لا", null)
+            .show();
+    }
+
+    private void test() {
+        if (!askForPermission()) Notices.show(this, false, null);
     }
 }
