@@ -134,6 +134,7 @@ body{padding-inline:16px}
           <button class="btn primary" id="btnSubscribe">ACTIVATE NOTIFICATIONS</button>
           <button class="btn" id="btnUnsubscribe" hidden>إلغاء الاشتراك</button></div>
         <div id="notes"></div>
+        <p style="margin-top:28px;font-size:11px;opacity:.5;text-align:center">نص القرآن: <a href="https://tanzil.net" target="_blank" rel="noopener" style="color:inherit">tanzil.net</a></p>
       </div>
     </section>
 
@@ -470,7 +471,7 @@ card.innerHTML='<p id="ayahText"></p><small id="ayahRef"></small>';
 const lock=document.querySelector('#lock');lock.append(card);
 function next(q,pool){const [i,n]=pool[Math.floor(Math.random()*pool.length)];
 card.querySelector('#ayahText').textContent=q.v[i][n];
-card.querySelector('#ayahRef').textContent='سورة '+q.names[i]+' - آية '+(n+1).toLocaleString('ar-EG')+' · النص: Tanzil.net';
+card.querySelector('#ayahRef').textContent='سورة '+q.names[i]+' - آية '+(n+1).toLocaleString('ar-EG')+'';
 card.hidden=false;card.classList.remove('out');
 setTimeout(()=>{card.classList.add('out');setTimeout(()=>next(q,pool),600)},Math.max(9000,q.v[i][n].length*90));}
 const s=document.createElement('script');s.src='quran.js';
