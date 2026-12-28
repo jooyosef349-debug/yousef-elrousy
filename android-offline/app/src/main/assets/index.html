@@ -125,7 +125,7 @@ body{padding-inline:16px}
     <div id="modal" hidden dir="rtl">
       <div class="glass card">
         <h2>الروسي نزل فيديو جديد؟ متفوتوش!</h2>
-        <p>تابع YOUSEF ELROUSY وفعّل الإشعارات عشان يوصلك خبر كل فيديو جديد أول ما ينزل.</p>
+        <p>تابع YOUSEF ELROUSY على TikTok عشان متفوتش أي فيديو جديد.</p>
         <a class="btn primary" href="https://www.tiktok.com/@2yosef242" target="_blank" rel="noopener">FOLLOW ON TIKTOK</a>
         <button class="btn" id="modalSubscribe">ACTIVATE NOTIFICATIONS</button>
         <p id="modalStatus" role="status"></p>
@@ -140,7 +140,7 @@ body{padding-inline:16px}
   </div>
 </div>
 </main>
-<p style="font-size:12px;opacity:.7;padding-bottom:12px">WhatsApp: <span dir="ltr" style="user-select:all">01146658306</span></p>
+
 <script type="module">
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -339,14 +339,14 @@ async function getJson(url) {
   return r.json();
 }
 function refresh() {
-  $('#videos').replaceChildren(el('p', { className: 'card glass', textContent: 'دي نسخة معاينة. الفيديوهات هتظهر بعد نشر الموقع على سيرفر. شوف الجديد على الحساب.' }));
-  $('#notes').replaceChildren(el('p', { className: 'card', textContent: 'مفيش إشعارات في المعاينة.' }));
+  $('#videos').replaceChildren(el('p', { className: 'card glass', textContent: 'شوف أحدث الفيديوهات على الحساب.' }));
+  $('#notes').replaceChildren(el('p', { className: 'card', textContent: 'الإشعارات لسه مش متفعلة في النسخة دي.' }));
 }
 $('#appTiktok').onclick = () => { show('tiktok'); refresh(); };
 function openCenter() { show('center'); refresh(); updateStatus(); }
 
 function updateStatus() {
-  const t = 'الإشعارات مش شغالة في المعاينة. محتاجة نشر الموقع على سيرفر.';
+  const t = 'تابع الحساب على TikTok عشان يوصلك الجديد.';
   $('#pushStatus').textContent = t;
 }
 for (const s of ['#btnSubscribe', '#modalSubscribe']) $(s).onclick = () => {
@@ -356,5 +356,19 @@ for (const s of ['#btnSubscribe', '#modalSubscribe']) $(s).onclick = () => {
 $('#modalClose').onclick = () => { $('#modal').hidden = true; store.set('welcomed', '1'); };
 refresh();
 updateStatus();
+</script>
+<style>
+body{height:100vh;min-height:0;overflow:hidden;padding:0}
+header{flex:none;padding:6px}
+#stage{flex:1;min-height:0;padding:0;position:relative;display:block}
+#phone{position:absolute;left:50%;top:50%;box-shadow:none;transition:none}
+.wall i{display:none}
+.glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1c1c24e6}
+#btnSubscribe,#btnUnsubscribe,#modalSubscribe,#modalStatus{display:none!important}
+</style>
+<script>
+(()=>{const phone=document.querySelector('#phone'),stage=document.querySelector('#stage');
+function fitAll(){const k=Math.min(1,(stage.clientWidth-16)/414,(stage.clientHeight-10)/868);phone.style.zoom='';phone.style.transform=`translate(-50%,-50%) scale(${k})`;}
+addEventListener('resize',()=>setTimeout(fitAll));addEventListener('load',fitAll);setTimeout(fitAll);})();
 </script>
 </body></html>
