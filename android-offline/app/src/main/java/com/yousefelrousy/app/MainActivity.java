@@ -12,6 +12,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -23,6 +24,7 @@ public class MainActivity extends Activity {
     private static final String LIVE = "https://jooyosef349-debug.github.io/yousef-elrousy/app.html";
     private static final String BUNDLED = "file:///android_asset/index.html";
     private WebView web;
+    private long loadedAt;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -70,6 +72,7 @@ public class MainActivity extends Activity {
             }
         });
         // The live page, so changes arrive by themselves; the bundled copy is used offline.
+        loadedAt = SystemClock.elapsedRealtime();
         web.loadUrl(LIVE);
         setContentView(web);
     }
@@ -99,6 +102,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        // Android keeps the app in memory, so coming back after a while fetches the page again.
+        if (web != null && SystemClock.elapsedRealtime() - loadedAt > 10 * 60 * 1000) {
+            loadedAt = SystemClock.elapsedRealtime();
+            web.loadUrl(LIVE);
+        }
         showState();
     }
 
