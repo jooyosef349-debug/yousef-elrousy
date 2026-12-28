@@ -6,7 +6,19 @@ android {
         applicationId "com.yousefelrousy.app"
         minSdk 24
         targetSdk 34
-        versionCode 6
+        versionCode 6 + (System.getenv("GITHUB_RUN_NUMBER") ?: "0").toInteger()
         versionName "1.0-offline"
+    }
+    // A fixed key lets a new APK install over the old one. It comes from GitHub secrets, never from the repo.
+    signingConfigs {
+        debug {
+            if (System.getenv("KEYSTORE_FILE")) {
+                storeFile file(System.getenv("KEYSTORE_FILE"))
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias "yousef"
+                keyPassword System.getenv("KEYSTORE_PASSWORD")
+                storeType "pkcs12"
+            }
+        }
     }
 }
