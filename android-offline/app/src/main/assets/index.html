@@ -144,7 +144,7 @@ body{padding-inline:16px}
     <section id="about" class="view sheet" hidden dir="rtl">
       <div class="bar"><button class="back">‹ رجوع</button><strong>مين الروسي؟</strong></div>
       <div class="scroll" style="text-align:center">
-        <div id="aboutPhoto"></div>
+        <img id="aboutPhoto" src="about.jpg" alt="يوسف الروسي">
         <h2 style="margin:14px 0 4px">YOUSEF ELROUSY</h2>
         <p style="color:#ff7a2f;letter-spacing:3px;margin:0" dir="ltr">THE RUSSIAN IS HERE.</p>
         <p id="aboutText" style="white-space:pre-line;line-height:1.9">تابعني على TikTok @2yosef242</p>
@@ -553,7 +553,7 @@ $('#admBgReset').addEventListener('click',()=>call('/admin/bg',{image:''}).then(
 <style>
 .liveBar{position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap;padding:6px 18px;border-radius:99px;background:#e11d2e;color:#fff;font-weight:800;font-size:14px;text-decoration:none;text-shadow:none;animation:blink 1.4s ease-in-out infinite}
 @keyframes blink{50%{opacity:.65}}
-#aboutPhoto{width:150px;height:150px;margin:10px auto 0;border-radius:50%;border:3px solid #ff7a2f;background:#222 center/cover}
+#aboutPhoto{display:block;width:230px;height:300px;object-fit:cover;margin:10px auto 0;border-radius:24px;border:3px solid #ff7a2f}
 #admin input[type=file]{padding:10px}
 </style>
 <script>
@@ -561,8 +561,7 @@ $('#admBgReset').addEventListener('click',()=>call('/admin/bg',{image:''}).then(
 // What the admin controls: the live banner, the wallpaper and the about text. Also reports one visit a day.
 const API='https://yousef-elrousy.jooyosef349.workers.dev',wall=document.querySelector('.wall b'),original=getComputedStyle(wall).backgroundImage,about=document.querySelector('#aboutText'),plain=about.textContent;
 const bars=['#lock','#home'].map(id=>{const a=document.createElement('a');a.className='liveBar';a.href='https://www.tiktok.com/@2yosef242/live';a.target='_blank';a.rel='noopener';a.textContent='🔴 الروسي لايف دلوقتي';a.hidden=true;a.addEventListener('click',e=>e.stopPropagation());document.querySelector(id).append(a);return a});
-const photo=()=>document.querySelector('#aboutPhoto').style.backgroundImage=getComputedStyle(wall).backgroundImage;photo();
-async function load(){try{const s=await(await fetch(API+'/site',{cache:'no-store'})).json();bars.forEach(b=>b.hidden=!s.live);wall.style.backgroundImage=s.bg?'url("'+API+'/bg?v='+Number(s.bg)+'")':original;about.textContent=s.about||plain;photo()}catch{}}
+async function load(){try{const s=await(await fetch(API+'/site',{cache:'no-store'})).json();bars.forEach(b=>b.hidden=!s.live);wall.style.backgroundImage=s.bg?'url("'+API+'/bg?v='+Number(s.bg)+'")':original;about.textContent=s.about||plain}catch{}}
 load();addEventListener('site-changed',load);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});setInterval(()=>{if(!document.hidden)load()},120000);
 if(location.protocol==='https:')try{const day=new Date().toDateString();if(localStorage.getItem('visited')!==day){fetch(API+'/visit',{method:'POST'}).then(r=>{if(r.ok)localStorage.setItem('visited',day)}).catch(()=>{})}}catch{}
 })();

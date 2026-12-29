@@ -39,3 +39,4 @@ if os.path.exists('api.json'):
     open('_site/index.html', 'w', encoding='utf-8').write(page)
     shutil.copy('site/sw.js', '_site/sw.js')
     shutil.copy('site/manifest.json', '_site/manifest.json')
+shutil.copy('android-offline/app/src/main/assets/about.jpg', '_site/about.jpg')
