@@ -218,7 +218,7 @@ export default {
     if (request.method === 'GET' && (pathname === '/' || pathname === '/admin')) {
       return new Response(ADMIN, { headers: { 'content-type': 'text/html; charset=utf-8', 'x-frame-options': 'DENY', 'cache-control': 'no-store' } });
     }
-    const cors = { 'access-control-allow-origin': SITE, 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, POST' };
+    const cors = { 'access-control-allow-origin': SITE, 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, POST' };
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
     const res = await env.STORE.get(env.STORE.idFromName('main')).fetch(request);
     const out = new Response(res.body, res);

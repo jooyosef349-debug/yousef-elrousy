@@ -100,7 +100,7 @@ body{padding-inline:16px}
         <a class="app" href="https://wa.me/201146658306" target="_blank" rel="noopener"><span class="ico wa">✆</span><small>WhatsApp</small></a>
         <a class="app" href="https://www.facebook.com/share/1HAmSzVWCF/" target="_blank" rel="noopener"><span class="ico" style="background:#1877f2;font:700 52px Arial,sans-serif">f</span><small>Facebook</small></a>
         <a class="app" id="appShare" href="https://wa.me/?text=YOUSEF%20ELROUSY%20-%20THE%20RUSSIAN%20IS%20HERE.%20%F0%9F%94%A5%0Ahttps%3A//jooyosef349-debug.github.io/yousef-elrousy/" target="_blank" rel="noopener"><span class="ico" style="background:linear-gradient(135deg,#7b5cff,#2aa8ff)"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4.2M8.6 13.4l6.8 4.2"/></svg></span><small>شارك</small></a>
-        <a class="app" href="https://yousef-elrousy.jooyosef349.workers.dev/" target="_blank" rel="noopener"><span class="ico" style="background:linear-gradient(135deg,#4a4a57,#17171d)"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><small>الأدمن</small></a>
+        <button class="app" id="appAdmin"><span class="ico" style="background:linear-gradient(135deg,#4a4a57,#17171d)"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><small>الأدمن</small></button>
       </div>
     </section>
 
@@ -121,6 +121,19 @@ body{padding-inline:16px}
         <p id="updStatus"></p>
         <a class="btn primary" id="updBtn" href="https://github.com/jooyosef349-debug/yousef-elrousy/releases/latest/download/yousef-elrousy.apk" hidden>⬇ حدّث التطبيق</a>
         <div id="updList"></div>
+      </div>
+    </section>
+
+    <section id="admin" class="view sheet" hidden dir="rtl">
+      <div class="bar"><button class="back">‹ رجوع</button><strong>الأدمن</strong></div>
+      <div class="scroll">
+        <form id="admLogin"><input id="admPass" type="password" placeholder="كلمة السر" required autocomplete="current-password"><button class="btn primary">دخول</button></form>
+        <div id="admPanel" hidden>
+          <p id="admCount"></p>
+          <form id="admVideos"><b>فيديوهات TikTok (الأحدث في الأول)</b><div id="admRows"></div><button class="btn primary">حفظ الفيديوهات</button></form>
+          <form id="admSend"><b>ابعت إشعار</b><input id="admTitle" maxlength="80" placeholder="العنوان" required><textarea id="admMessage" maxlength="200" rows="3" placeholder="الرسالة" required></textarea><input id="admUrl" type="url" dir="ltr" placeholder="https:// لينك (اختياري)"><button class="btn primary">ابعت للمشتركين</button></form>
+        </div>
+        <p id="admStatus"></p>
       </div>
     </section>
 
@@ -261,7 +274,7 @@ $('#btnSilent').onclick = () => {
 };
 
 /* ---- screens ---- */
-const views = ['lock', 'home', 'tiktok', 'center', 'updates'];
+const views = ['lock', 'home', 'tiktok', 'center', 'updates', 'admin'];
 let current = 'lock';
 let locked = true;
 let power = 'on'; // on | sleep | off
@@ -363,6 +376,7 @@ function refresh() {
   $('#notes').replaceChildren(el('p', { className: 'card', textContent: 'الإشعارات لسه مش متفعلة في النسخة دي.' }));
 }
 $('#appTiktok').onclick = () => { show('tiktok'); refresh(); };
+$('#appAdmin').addEventListener('click', () => show('admin'));
 
 /* ---- updates: compares the installed build (set by the app) with the newest release ---- */
 async function checkUpdates() {
@@ -486,5 +500,28 @@ document.head.append(s);
 // The phone's own share sheet where it exists; otherwise the link opens WhatsApp's share screen.
 document.querySelector('#appShare').addEventListener('click',e=>{if(!navigator.share)return;e.preventDefault();
 navigator.share({title:'YOUSEF ELROUSY',text:'THE RUSSIAN IS HERE. 🔥',url:'https://jooyosef349-debug.github.io/yousef-elrousy/'}).catch(()=>{})});
+</script>
+<style>
+#admin{position:fixed!important;inset:0;z-index:99;background:#0c0c12;color:#fff;font-family:system-ui,sans-serif;padding:0}#admin .bar{padding:14px 16px}#admin .scroll{flex:1;overflow:auto;padding:0 16px 24px;touch-action:pan-y}
+#admin form{display:flex;flex-direction:column;gap:10px;margin:0 0 22px}#admRows{display:flex;flex-direction:column;gap:8px}
+#admin [hidden]{display:none}
+#admin input,#admin textarea{font:inherit;font-size:16px;width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #444;background:#17171f;color:#fff;user-select:text;-webkit-user-select:text;touch-action:auto}
+#admStatus{text-align:center;font-weight:700}
+</style>
+<script>
+(()=>{
+// The admin screen inside the phone. The password is typed here and kept in memory only.
+const API='https://yousef-elrousy.jooyosef349.workers.dev',$=s=>document.querySelector(s);let pass='';
+document.body.append($('#admin'));
+const say=t=>{$('#admStatus').textContent=t;$('#admStatus').scrollIntoView({block:'nearest'})};
+async function call(path,body){let r;try{r=await fetch(API+path,{method:'POST',headers:{authorization:'Bearer '+encodeURIComponent(pass)},body:JSON.stringify(body||{})})}catch{throw new Error('مفيش اتصال بالسيرفر. اتأكد من النت.')}const d=await r.json();if(!r.ok)throw new Error(d.error);return d}
+async function stats(){$('#admCount').textContent='مشتركين الموقع: '+(await call('/admin/stats')).subscribers}
+async function loadVideos(){const list=await(await fetch(API+'/videos',{cache:'no-store'})).json(),rows=$('#admRows');rows.replaceChildren();
+for(let i=0;i<4;i++){const link=document.createElement('input'),text=document.createElement('input');link.dir='ltr';link.placeholder='لينك الفيديو '+(i+1);link.value=list[i]?'https://www.tiktok.com/@2yosef242/video/'+list[i].id:'';text.maxLength=80;text.placeholder='الجملة';text.value=list[i]?list[i].text:'';rows.append(link,text)}}
+function form(id,work){$(id).addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('button');if(b.disabled)return;b.disabled=true;try{await work()}catch(x){say(x.message)}b.disabled=false})}
+form('#admLogin',async()=>{pass=$('#admPass').value;say('ثواني...');await stats();await loadVideos();$('#admPass').value='';$('#admLogin').hidden=true;$('#admPanel').hidden=false;say('')});
+form('#admVideos',async()=>{const f=[...$('#admRows').children];say('بيتحفظ...');const d=await call('/admin/videos',{items:[0,1,2,3].map(i=>({link:f[i*2].value,text:f[i*2+1].value}))});await loadVideos();say('اتحفظ '+d.saved+' فيديو ✅')});
+form('#admSend',async()=>{let after=0,sent=0,failed=0;say('بيتبعت...');do{const d=await call('/admin/send',{title:$('#admTitle').value,message:$('#admMessage').value,url:$('#admUrl').value,after});sent+=d.sent;failed+=d.failed;after=d.next}while(after);say('خدمة الإشعارات قبلت '+sent+'، وفشل '+failed+'. التطبيق هيعرضه خلال ربع ساعة تقريباً.')});
+})();
 </script>
 </body></html>
