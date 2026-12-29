@@ -539,7 +539,7 @@ function form(id,work){$(id).addEventListener('submit',async e=>{e.preventDefaul
 form('#admLogin',async()=>{pass=$('#admPass').value;say('ثواني...');await stats();await loadVideos();$('#admPass').value='';$('#admLogin').hidden=true;$('#admPanel').hidden=false;say('')});
 form('#admVideos',async()=>{const f=[...$('#admRows').children];say('بيتحفظ...');const d=await call('/admin/videos',{items:[0,1,2,3].map(i=>({link:f[i*2].value,text:f[i*2+1].value}))});await loadVideos();say('اتحفظ '+d.saved+' فيديو ✅')});
 async function broadcast(title,message,url){let after=0,sent=0,failed=0;say('بيتبعت...');do{const d=await call('/admin/send',{title,message,url,after});sent+=d.sent;failed+=d.failed;after=d.next}while(after);return 'خدمة الإشعارات قبلت '+sent+'، وفشل '+failed+'. التطبيق هيعرضه خلال ربع ساعة تقريباً.'}
-form('#admSend',async()=>say(await broadcast($('#admTitle').value,$('#admMessage').value,$('#admUrl').value)));
+form('#admSend',async()=>{say(await broadcast($('#admTitle').value,$('#admMessage').value,$('#admUrl').value));dispatchEvent(new Event('site-changed'))});
 form('#admLive',async()=>{await call('/admin/live',{on:true});dispatchEvent(new Event('site-changed'));say('الشريط الأحمر ظهر. '+await broadcast('🔴 الروسي لايف دلوقتي','ادخل مستنيك يا حبيبي ❤️','https://www.tiktok.com/@2yosef242/live'))});
 $('#admLiveOff').addEventListener('click',()=>call('/admin/live',{on:false}).then(()=>{dispatchEvent(new Event('site-changed'));say('شلنا شريط اللايف ✅')}).catch(x=>say(x.message)));
 form('#admAbout',async()=>{await call('/admin/about',{text:$('#admAboutText').value});dispatchEvent(new Event('site-changed'));say('الكلام اتحفظ ✅')});
@@ -564,6 +564,34 @@ const bars=['#lock','#home'].map(id=>{const a=document.createElement('a');a.clas
 async function load(){try{const s=await(await fetch(API+'/site',{cache:'no-store'})).json();bars.forEach(b=>b.hidden=!s.live);wall.style.backgroundImage=s.bg?'url("'+API+'/bg?v='+Number(s.bg)+'")':original;about.textContent=s.about||plain}catch{}}
 load();addEventListener('site-changed',load);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});setInterval(()=>{if(!document.hidden)load()},120000);
 if(location.protocol==='https:')try{const day=new Date().toDateString();if(localStorage.getItem('visited')!==day){fetch(API+'/visit',{method:'POST'}).then(r=>{if(r.ok)localStorage.setItem('visited',day)}).catch(()=>{})}}catch{}
+})();
+</script>
+<style>
+#dm{position:absolute;left:12px;right:12px;top:60px;z-index:20;background:#16161df7;border:1px solid #fe2c55;border-radius:24px;padding:16px;color:#fff;box-shadow:0 14px 40px #000c;animation:dmIn .45s cubic-bezier(.2,1.4,.4,1);user-select:none}
+@keyframes dmIn{from{opacity:0;transform:translateY(-30px) scale(.9)}}
+#dm header{display:flex;align-items:center;gap:10px}#dm img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #25f4ee}
+#dm header b{display:block;font-size:16px}#dm header small{opacity:.65}
+#dmBubble{margin:12px 0;background:#2a2a35;border-radius:18px 4px 18px 18px;padding:12px 14px;max-height:260px;overflow-y:auto;font-size:19px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+#dmBubble strong{display:block;font-size:21px}
+#dm footer{display:flex;gap:10px}#dm footer>*{flex:1;text-align:center;border:0;border-radius:99px;padding:12px;font:700 15px system-ui,sans-serif;text-decoration:none;color:#fff;background:#3a3a46}#dm footer a{background:#fe2c55}
+</style>
+<script>
+(()=>{
+// The newest admin message appears as a large chat bubble, once. Messages older than a day are not served.
+const API='https://yousef-elrousy.jooyosef349.workers.dev';
+function show(m){if(document.querySelector('#dm'))document.querySelector('#dm').remove();
+const box=document.createElement('div');box.id='dm';box.dir='rtl';
+box.innerHTML='<header><img src="about.jpg" alt=""><span><b>يوسف الروسي</b><small></small></span></header><div id="dmBubble"><strong></strong><span></span></div><footer><a target="_blank" rel="noopener">افتح</a><button type="button">قفل</button></footer>';
+box.querySelector('small').textContent='رسالة جديدة · '+new Date(m.id).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
+box.querySelector('strong').textContent=m.title;box.querySelector('#dmBubble span').textContent=m.body;
+box.querySelector('a').href=/^https:\/\//.test(m.url)?m.url:'https://www.tiktok.com/@2yosef242';
+box.querySelector('button').addEventListener('click',()=>box.remove());
+['click','pointerdown','pointerup'].forEach(t=>box.addEventListener(t,e=>e.stopPropagation()));
+document.querySelector('#screen').append(box);}
+async function check(){try{const m=await(await fetch(API+'/latest',{cache:'no-store'})).json();if(!m.id)return;
+let seen=0;try{seen=Number(localStorage.getItem('msgSeen'))||0}catch{}
+if(m.id>seen){try{localStorage.setItem('msgSeen',m.id)}catch{}show(m)}}catch{}}
+check();addEventListener('site-changed',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});setInterval(()=>{if(!document.hidden)check()},60000);
 })();
 </script>
 </body></html>

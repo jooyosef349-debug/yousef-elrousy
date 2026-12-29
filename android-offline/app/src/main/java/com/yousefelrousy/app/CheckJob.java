@@ -54,7 +54,7 @@ public class CheckJob extends JobService {
                 Uri uri = Uri.parse(latest.getString("url"));
                 if (!"https".equals(uri.getScheme())) return;
                 PendingIntent open = PendingIntent.getActivity(context, (int) id, new Intent(Intent.ACTION_VIEW, uri), PendingIntent.FLAG_IMMUTABLE);
-                Notices.post(context, latest.getString("title"), latest.getString("body"), open);
+                Notices.message(context, latest.getString("title"), latest.getString("body"), open);
             }
         } catch (Exception ignored) {
             // No network or a server hiccup: the next run tries again.
