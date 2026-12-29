@@ -2,7 +2,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ["android-offline/app/src/main/assets/**", "build-site.py", ".github/workflows/pages.yml"]
+    paths: ["android-offline/app/src/main/assets/**", "build-site.py", "site/**", "api.json", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions:
   contents: read

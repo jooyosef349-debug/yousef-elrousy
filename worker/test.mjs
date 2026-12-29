@@ -1,0 +1,51 @@
+// Runs the Worker in Node with an in-memory SQLite standing in for the Durable Object.
+import assert from 'node:assert';
+import { DatabaseSync } from 'node:sqlite';
+import worker, { Store } from './worker.js';
+
+const db = new DatabaseSync(':memory:'), kv = new Map();
+const sql = { exec(q, ...a) { const s = db.prepare(q); const rows = /^SELECT/.test(q) ? s.all(...a) : (s.run(...a), []); return { toArray: () => rows, one: () => rows[0] }; } };
+const store = new Store({ storage: { sql, get: async (k) => kv.get(k), put: async (k, v) => kv.set(k, v) } }, { ADMIN_PASSWORD: 'كلمة sir 123456' });
+const env = { STORE: { idFromName: () => 0, get: () => store } };
+const call = (path, body, pass) => worker.fetch(new Request('https://x.dev' + path, body ? { method: 'POST', body: JSON.stringify(body), headers: pass ? { authorization: 'Bearer ' + encodeURIComponent(pass) } : {} } : {}), env);
+
+const b64u = (b) => Buffer.from(b).toString('base64url');
+const ec = { name: 'ECDH', namedCurve: 'P-256' };
+const ua = await crypto.subtle.generateKey(ec, true, ['deriveBits']);
+const uaRaw = Buffer.from(await crypto.subtle.exportKey('raw', ua.publicKey));
+const auth = crypto.getRandomValues(new Uint8Array(16));
+const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: b64u(uaRaw), auth: b64u(auth) } };
+
+assert.equal((await call('/subscribe', { ...sub, endpoint: 'https://evil.example/x' })).status, 400);
+assert.equal((await call('/subscribe', sub)).status, 200);
+assert.equal((await call('/subscribe', sub)).status, 200);
+const ok = 'كلمة sir 123456';
+assert.equal((await (await call('/admin/stats', {}, ok)).json()).subscribers, 1);
+
+let seen;
+globalThis.fetch = async (url, init) => { seen = init; return new Response(null, { status: 201 }); };
+assert.deepEqual(await (await call('/admin/send', { title: 'لايف', message: 'ادخل' }, ok)).json(), { sent: 1, failed: 0, removed: 0, next: null });
+
+// Decrypt as the browser would.
+const d = Buffer.from(seen.body), salt = d.subarray(0, 16), asRaw = d.subarray(21, 21 + d[20]);
+const hk = async (s, ikm, info, n) => Buffer.from(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: s, info }, await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), n * 8));
+const shared = await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', asRaw, ec, false, []) }, ua.privateKey, 256);
+const ikm = await hk(auth, shared, Buffer.concat([Buffer.from('WebPush: info\0'), uaRaw, asRaw]), 32);
+const cek = await hk(salt, ikm, Buffer.from('Content-Encoding: aes128gcm\0'), 16);
+const iv = await hk(salt, ikm, Buffer.from('Content-Encoding: nonce\0'), 12);
+const plain = Buffer.from(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['decrypt']), d.subarray(21 + d[20])));
+assert.equal(plain.at(-1), 2);
+assert.equal(JSON.parse(plain.subarray(0, -1)).title, 'لايف');
+
+// The signature verifies with the public key the site receives.
+const [, token, k] = seen.headers.Authorization.match(/^vapid t=(.+), k=(.+)$/);
+assert.equal(k, (await (await call('/vapid')).json()).key);
+const [h, p, s] = token.split('.');
+const pub = await crypto.subtle.importKey('raw', Buffer.from(k, 'base64url'), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+assert(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pub, Buffer.from(s, 'base64url'), Buffer.from(h + '.' + p)));
+
+globalThis.fetch = async () => new Response(null, { status: 410 });
+assert.equal((await (await call('/admin/send', { title: 'a', message: 'b' }, ok)).json()).removed, 1);
+for (let i = 0; i < 5; i++) assert.equal((await call('/admin/stats', {}, 'wrong')).status, 401);
+assert.equal((await call('/admin/stats', {}, ok)).status, 429);
+console.log('all worker checks passed');

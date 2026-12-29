@@ -1,0 +1,48 @@
+<script>
+// Website notifications: asks only when the visitor taps the bell, and a second tap unsubscribes.
+(() => {
+  const API = '__API__';
+  const icon = document.querySelector('#appPush'), label = icon.querySelector('small');
+  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  let reg, sub, busy = false;
+  const draw = () => { label.textContent = sub ? 'مشترك ✓' : 'الإشعارات'; };
+  const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const post = async (path, body) => {
+    const r = await fetch(API + path, { method: 'POST', body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(r.status);
+  };
+  const ready = supported && navigator.serviceWorker.register('sw.js').then(async (r) => {
+    reg = r;
+    sub = await reg.pushManager.getSubscription();
+    draw();
+  }).catch(() => {});
+  icon.addEventListener('click', async () => {
+    if (!supported) return alert('المتصفح ده مش بيدعم الإشعارات. على الآيفون: مشاركة ثم "إضافة إلى الشاشة الرئيسية" وافتح من هناك.');
+    if (busy) return;
+    busy = true;
+    try {
+      // Permission must be requested directly from the tap.
+      if (!sub && (await Notification.requestPermission()) !== 'granted') return alert('الإشعارات مقفولة. فعّلها من إعدادات الموقع في المتصفح.');
+      await ready;
+      await navigator.serviceWorker.ready;
+      if (sub) {
+        if (!confirm('تلغي الإشعارات؟')) return;
+        await post('/unsubscribe', { endpoint: sub.endpoint });
+        await sub.unsubscribe();
+        sub = null;
+      } else {
+        const { key } = await (await fetch(API + '/vapid')).json();
+        const fresh = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
+        try { await post('/subscribe', fresh.toJSON()); } catch (e) { await fresh.unsubscribe(); throw e; }
+        sub = fresh;
+        alert('تمام ✅ هتوصلك الإشعارات.');
+      }
+      draw();
+    } catch {
+      alert('حصلت مشكلة. اتأكد من النت وجرب تاني.');
+    } finally {
+      busy = false;
+    }
+  });
+})();
+</script>
