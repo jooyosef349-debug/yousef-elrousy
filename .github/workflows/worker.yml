@@ -34,19 +34,19 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID=$(echo "$accounts" | jq -r '.result[0].id // empty')
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::Token rejected or has no account: $(echo "$accounts" | jq -c .errors)"; exit 1; }
           export CLOUDFLARE_ACCOUNT_ID
-          for p in workers/scripts workers/subdomain; do
-            echo "::notice::$p $(cf $API/accounts/$CLOUDFLARE_ACCOUNT_ID/$p | jq -c '{success, errors}')"
-          done
-          sub=$(cf $API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain | jq -r '.result.subdomain // empty')
-          if [ -z "$sub" ]; then
-            sub="elrousy-${CLOUDFLARE_ACCOUNT_ID:0:6}"
-            made=$(cf -X PUT $API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain -d "{\"subdomain\":\"$sub\"}")
-            echo "$made" | jq -e .success >/dev/null || { echo "::error::Could not register workers.dev subdomain: $(echo "$made" | jq -c .errors)"; exit 1; }
-          fi
           cd worker
-          npx --yes wrangler@4 deploy
+          # Wrangler prints the public address; surface its error lines if it fails.
+          if ! npx --yes wrangler@4 deploy >deploy.log 2>&1; then
+            cat deploy.log
+            echo "::error::$(grep -iE 'error|code:|subdomain|permission' deploy.log | head -8 | tr '\n' ' ')"
+            exit 1
+          fi
+          cat deploy.log
+          url=$(grep -oE 'https://yousef-elrousy\.[a-z0-9-]+\.workers\.dev' deploy.log | head -1 || true)
+          [ -n "$url" ] || { echo "::error::No workers.dev address: $(tail -8 deploy.log | tr '\n' ' ')"; exit 1; }
           printf %s "$ADMIN_PASSWORD" | npx --yes wrangler@4 secret put ADMIN_PASSWORD
-          echo "{\"url\":\"https://yousef-elrousy.$sub.workers.dev\"}" > ../api.json
+          echo "::notice::Server address $url"
+          echo "{\"url\":\"$url\"}" > ../api.json
       - name: Record the server address and rebuild the website
         env:
           GH_TOKEN: ${{ github.token }}
