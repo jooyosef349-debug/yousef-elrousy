@@ -40,3 +40,4 @@ if os.path.exists('api.json'):
     shutil.copy('site/sw.js', '_site/sw.js')
     shutil.copy('site/manifest.json', '_site/manifest.json')
 shutil.copy('android-offline/app/src/main/assets/about.jpg', '_site/about.jpg')
+shutil.copy('android-offline/app/src/main/assets/extras.js', '_site/extras.js')

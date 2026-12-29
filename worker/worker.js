@@ -1,3 +1,5 @@
+import * as extras from './extras.js';
+
 // Push notifications and admin panel on Cloudflare Workers. All state lives in one SQLite Durable Object.
 const SITE = 'https://jooyosef349-debug.github.io';
 const HOME = SITE + '/yousef-elrousy/';
@@ -83,6 +85,7 @@ export class Store {
     this.storage = state.storage;
     this.sql = state.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS subs (id INTEGER PRIMARY KEY AUTOINCREMENT, endpoint TEXT UNIQUE, p256dh TEXT, auth TEXT)');
+    extras.setup(this.sql);
     this.sql.exec('CREATE TABLE IF NOT EXISTS fails (ip TEXT PRIMARY KEY, n INTEGER, at INTEGER)');
   }
 
@@ -142,6 +145,8 @@ export class Store {
       const image = await this.storage.get('bg');
       return image ? new Response(image, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=300' } }) : json({ error: 'not found' }, 404);
     }
+    if (get && pathname === '/extras') return json(await extras.publicData(this));
+    if (get && /^\/img\/\d+$/.test(pathname)) return (await extras.image(this, pathname.slice(5))) || json({ error: 'not found' }, 404);
     // A rough count: the page reports once a day per browser. No address or identity is stored.
     if (post && pathname === '/visit') {
       const day = cairoDay(), visits = (await this.storage.get('visits')) || { day, today: 0, total: 0 };
@@ -152,6 +157,7 @@ export class Store {
     }
     // Pictures are large, so the password is checked before the body is read.
     if (post && pathname === '/admin/bg') return (await this.denied(request)) || this.saveBackground(await request.text());
+    if (post && pathname === '/admin/pic') return (await this.denied(request)) || extras.addPicture(this, await request.text(), json);
     let body = {};
     if (post) try { body = JSON.parse((await request.text()).slice(0, 4000)) || {}; } catch {}
 
@@ -186,6 +192,21 @@ export class Store {
       return json({ ok: true });
     }
     if (post && pathname === '/admin/send') return (await this.denied(request)) || this.send(body);
+    if (post) {
+      const open = await extras.publicPost(this, pathname, body, request.headers.get('cf-connecting-ip') || '?', json);
+      if (open) return open;
+      if (pathname.startsWith('/admin/')) {
+        const refused = await this.denied(request);
+        if (refused) return refused;
+        // The weekly video is given as a link and stored as its post number.
+        if (pathname === '/admin/info' && body.weekly) {
+          body.weekly = await videoId(body.weekly);
+          if (!body.weekly) return json({ error: 'لينك فيديو الأسبوع مش مظبوط' }, 400);
+        }
+        const done = await extras.admin(this, pathname, body, json);
+        if (done) return done;
+      }
+    }
     return json({ error: 'not found' }, 404);
   }
 

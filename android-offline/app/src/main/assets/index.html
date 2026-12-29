@@ -477,7 +477,7 @@ fetch('https://yousef-elrousy.jooyosef349.workers.dev/videos',{cache:'no-store'}
 // Welcome phrase on the lock screen, a different one each time.
 const lines=['ادخل مستنيك يا حبيبي ❤️','لايكك الجميل بيفرق معايا 🫶','سيبلي كومنتك المتين 💬','اكسبلورك الجميل يا غالي 🚀','اعادة نشر منك تفرق 🔁','حبيبي اللي دايماً منور 🌟'];
 const hello=document.createElement('p');hello.id='hello';hello.dir='rtl';document.querySelector('#lockTime').after(hello);
-let i=Math.floor(Math.random()*lines.length);hello.textContent=lines[i];
+window.cheerLines=lines;let i=Math.floor(Math.random()*lines.length);hello.textContent=lines[i];
 document.querySelector('#lock').addEventListener('click',e=>{if(e.target.closest('button,a'))return;i=(i+1)%lines.length;hello.textContent=lines[i]});
 // Soft sounds; the silent switch and volume buttons still apply.
 let ctx;
@@ -536,7 +536,7 @@ const site=await(await fetch(API+'/site',{cache:'no-store'})).json();$('#admAbou
 async function loadVideos(){const list=await(await fetch(API+'/videos',{cache:'no-store'})).json(),rows=$('#admRows');rows.replaceChildren();
 for(let i=0;i<4;i++){const link=document.createElement('input'),text=document.createElement('input');link.dir='ltr';link.placeholder='لينك الفيديو '+(i+1);link.value=list[i]?'https://www.tiktok.com/@2yosef242/video/'+list[i].id:'';text.maxLength=80;text.placeholder='الجملة';text.value=list[i]?list[i].text:'';rows.append(link,text)}}
 function form(id,work){$(id).addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('button');if(b.disabled)return;b.disabled=true;try{await work()}catch(x){say(x.message)}b.disabled=false})}
-form('#admLogin',async()=>{pass=$('#admPass').value;say('ثواني...');await stats();await loadVideos();$('#admPass').value='';$('#admLogin').hidden=true;$('#admPanel').hidden=false;say('')});
+form('#admLogin',async()=>{pass=$('#admPass').value;say('ثواني...');await stats();await loadVideos();$('#admPass').value='';$('#admLogin').hidden=true;$('#admPanel').hidden=false;say('');window.admCall=call;dispatchEvent(new Event('admin-ready'))});
 form('#admVideos',async()=>{const f=[...$('#admRows').children];say('بيتحفظ...');const d=await call('/admin/videos',{items:[0,1,2,3].map(i=>({link:f[i*2].value,text:f[i*2+1].value}))});await loadVideos();say('اتحفظ '+d.saved+' فيديو ✅')});
 async function broadcast(title,message,url){let after=0,sent=0,failed=0;say('بيتبعت...');do{const d=await call('/admin/send',{title,message,url,after});sent+=d.sent;failed+=d.failed;after=d.next}while(after);return 'خدمة الإشعارات قبلت '+sent+'، وفشل '+failed+'. التطبيق هيعرضه خلال ربع ساعة تقريباً.'}
 form('#admSend',async()=>{say(await broadcast($('#admTitle').value,$('#admMessage').value,$('#admUrl').value));dispatchEvent(new Event('site-changed'))});
@@ -594,4 +594,5 @@ if(m.id>seen){try{localStorage.setItem('msgSeen',m.id)}catch{}show(m)}}catch{}}
 check();addEventListener('site-changed',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});setInterval(()=>{if(!document.hidden)check()},60000);
 })();
 </script>
+<script src="extras.js"></script>
 </body></html>

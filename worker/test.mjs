@@ -48,6 +48,29 @@ assert((await site()).bg > 0);
 await call('/admin/bg', { image: '' }, ok);
 assert.equal((await call('/bg')).status, 404);
 
+const extra = async () => (await call('/extras')).json();
+assert.equal((await call('/heart', {})).status, 200);
+assert.equal((await extra()).hearts, 1);
+await call('/admin/poll', { question: 'س', options: ['أ', 'ب'] }, ok);
+const poll = (await extra()).poll;
+await call('/vote', { poll: poll.id, option: 1 });
+assert.deepEqual((await extra()).poll.counts, [0, 1]);
+assert.equal((await call('/vote', { poll: poll.id, option: 9 })).status, 400);
+await call('/guest', { name: 'ع', text: 'منور' }); await call('/ask', { text: 'سؤال' });
+assert.equal((await extra()).guests.length, 0);
+assert.equal((await call('/admin/inbox', {})).status, 401);
+const inbox = (await (await call('/admin/inbox', {}, ok)).json()).messages;
+await call('/admin/moderate', { id: inbox.find((m) => m.type === 'guest').id, action: 'approve' }, ok);
+assert.equal((await extra()).guests[0].text, 'منور');
+await call('/admin/info', { schedule: 'الجمعة', links: [{ name: 'IG', url: 'https://instagram.com/x' }, { name: 'bad', url: 'javascript:alert(1)' }], next: { at: '2027-01-01T20:00:00Z' } }, ok);
+assert.equal((await extra()).links.length, 1);
+assert((await extra()).next.at > 0);
+const made = await (await call('/admin/pic', { kind: 'story', image: 'data:image/jpeg;base64,' + Buffer.alloc(100, 1).toString('base64') }, ok)).json();
+assert.deepEqual((await extra()).stories, [made.id]);
+assert.equal((await (await call('/img/' + made.id)).arrayBuffer()).byteLength, 100);
+await call('/admin/unpic', { id: made.id }, ok);
+assert.equal((await call('/img/' + made.id)).status, 404);
+
 // Decrypt as the browser would.
 const d = Buffer.from(seen.body), salt = d.subarray(0, 16), asRaw = d.subarray(21, 21 + d[20]);
 const hk = async (s, ikm, info, n) => Buffer.from(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: s, info }, await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), n * 8));

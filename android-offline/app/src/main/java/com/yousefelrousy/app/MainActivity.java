@@ -13,6 +13,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -25,6 +27,7 @@ public class MainActivity extends Activity {
     private static final String BUNDLED = "file:///android_asset/index.html";
     private WebView web;
     private long loadedAt;
+    private ValueCallback<Uri[]> picking;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -71,6 +74,21 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        // Without this, the "choose a picture" buttons do nothing inside a WebView.
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (picking != null) picking.onReceiveValue(null);
+                picking = callback;
+                try {
+                    startActivityForResult(params.createIntent(), 2);
+                } catch (ActivityNotFoundException e) {
+                    picking = null;
+                    return false;
+                }
+                return true;
+            }
+        });
         // The live page, so changes arrive by themselves; the bundled copy is used offline.
         loadedAt = SystemClock.elapsedRealtime();
         web.loadUrl(LIVE);
@@ -95,6 +113,14 @@ public class MainActivity extends Activity {
             web.evaluateJavascript("try{localStorage.setItem('welcomed','1')}catch(e){}"
                 + "document.querySelector('#modal').hidden=true;"
                 + "document.querySelectorAll('a[href=\\'app://notifications\\']').forEach(a=>a.textContent='إشعارات التطبيق مفعلة ✅');", null);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        if (code == 2 && picking != null) {
+            picking.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+            picking = null;
         }
     }
 
