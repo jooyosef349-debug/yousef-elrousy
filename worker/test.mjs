@@ -28,6 +28,12 @@ assert.deepEqual(await (await call('/admin/send', { title: 'لايف', message: 
 
 assert.equal((await (await call('/latest')).json()).title, 'لايف');
 
+globalThis.fetch = async () => new Response(null, { status: 301, headers: { location: 'https://www.tiktok.com/@a/photo/7700000000000000001?x=1' } });
+assert.equal((await call('/videos')).status, 200);
+assert.equal((await call('/admin/videos', { items: [{ link: 'https://evil.example/video/7700000000000000001' }] }, ok)).status, 400);
+assert.equal((await call('/admin/videos', { items: [{ link: 'https://vt.tiktok.com/abc/', text: 'جديد' }, { link: '' }] }, ok)).status, 200);
+assert.deepEqual(await (await call('/videos')).json(), [{ id: '7700000000000000001', text: 'جديد' }]);
+
 // Decrypt as the browser would.
 const d = Buffer.from(seen.body), salt = d.subarray(0, 16), asRaw = d.subarray(21, 21 + d[20]);
 const hk = async (s, ikm, info, n) => Buffer.from(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: s, info }, await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), n * 8));

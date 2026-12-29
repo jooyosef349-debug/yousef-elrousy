@@ -5,6 +5,31 @@ const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|pus
 const BATCH = 40; // the free plan allows 50 outgoing requests per call
 
 const enc = new TextEncoder();
+
+const item = (id, text) => ({ id, text });
+const DEFAULT_VIDEOS = [
+  item('7724473772337663250', 'ادخل مستنيك يا حبيبي ❤️'),
+  item('7724101140232637704', 'لايكك الجميل بيفرق معايا 🫶'),
+  item('7723023200057052434', 'سيبلي كومنتك المتين 💬'),
+  item('7722976974485933330', 'اعادة نشر منك تفرق 🔁'),
+];
+
+// Accepts a full post link, or a share link (vt./vm.tiktok.com) whose redirect names the post.
+export async function videoId(link) {
+  let url;
+  try { url = new URL(String(link).trim()); } catch { return null; }
+  for (let hop = 0; hop < 3; hop++) {
+    if (url.protocol !== 'https:' || !/^((www|m|vt|vm)\.)?tiktok\.com$/.test(url.hostname)) return null;
+    const found = url.pathname.match(/\/(?:video|photo)\/(\d{15,25})(?:\/|$)/);
+    if (found) return found[1];
+    try {
+      const next = (await fetch(url, { redirect: 'manual' })).headers.get('location');
+      if (!next) return null;
+      url = new URL(next, url);
+    } catch { return null; }
+  }
+  return null;
+}
 const b64u = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 const join = (...parts) => new Uint8Array(parts.flatMap((p) => [...new Uint8Array(p)]));
@@ -103,6 +128,7 @@ export class Store {
       const last = await this.storage.get('latest');
       return json(last && Date.now() - last.id < 24 * 3600 * 1000 ? last : {});
     }
+    if (get && pathname === '/videos') return json((await this.storage.get('videos')) || DEFAULT_VIDEOS);
     let body = {};
     if (post) try { body = JSON.parse((await request.text()).slice(0, 4000)) || {}; } catch {}
 
@@ -116,9 +142,23 @@ export class Store {
       this.sql.exec('DELETE FROM subs WHERE endpoint = ?', String(body.endpoint || ''));
       return json({ ok: true });
     }
+    if (post && pathname === '/admin/videos') return (await this.denied(request)) || this.saveVideos(body);
     if (post && pathname === '/admin/stats') return (await this.denied(request)) || json({ subscribers: this.count() });
     if (post && pathname === '/admin/send') return (await this.denied(request)) || this.send(body);
     return json({ error: 'not found' }, 404);
+  }
+
+  async saveVideos({ items }) {
+    const list = [];
+    for (const [i, entry] of (Array.isArray(items) ? items.slice(0, 4) : []).entries()) {
+      if (!String(entry?.link || '').trim()) continue;
+      const id = await videoId(entry.link);
+      if (!id) return json({ error: `اللينك رقم ${i + 1} مش مظبوط. افتحه في المتصفح وانسخ اللينك الطويل اللي فيه video أو photo.` }, 400);
+      list.push({ id, text: String(entry.text || '').trim().slice(0, 80) });
+    }
+    if (!list.length) return json({ error: 'حط لينك واحد على الأقل' }, 400);
+    await this.storage.put('videos', list);
+    return json({ saved: list.length });
   }
 
   // Sends one batch and returns where to continue from.
@@ -154,12 +194,19 @@ const ADMIN = `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><m
 <form id="login"><input id="pass" type="password" placeholder="كلمة السر" required autocomplete="current-password"><button>دخول</button></form>
 <p id="count"></p>
 <form id="send" hidden><input id="title" maxlength="80" placeholder="العنوان" required><textarea id="message" maxlength="200" rows="3" placeholder="الرسالة" required></textarea><input id="url" type="url" dir="ltr" placeholder="https:// لينك (اختياري)"><button>ابعت للمشتركين</button></form>
+<form id="videos" hidden><h1>فيديوهات TikTok</h1><p>الأحدث في الأول. الصق لينك كل فيديو واكتب جملته.</p><div id="rows" style="display:grid;gap:8px"></div><button>حفظ الفيديوهات</button></form>
 <p id="status"></p></main>
 <script>
 const $=(id)=>document.getElementById(id);let pass='';
 async function api(path,body){const r=await fetch(path,{method:'POST',headers:{authorization:'Bearer '+encodeURIComponent(pass)},body:JSON.stringify(body||{})});const d=await r.json();if(!r.ok)throw new Error(d.error);return d}
 async function stats(){$('count').textContent='عدد المشتركين: '+(await api('/admin/stats')).subscribers}
-$('login').onsubmit=async(e)=>{e.preventDefault();pass=$('pass').value;try{await stats();$('login').hidden=true;$('send').hidden=false;$('status').textContent=''}catch(x){$('status').textContent=x.message}};
+async function loadVideos(){const list=await (await fetch('/videos')).json();$('rows').replaceChildren();
+for(let i=0;i<4;i++){const link=document.createElement('input'),text=document.createElement('input');
+link.dir='ltr';link.placeholder='لينك الفيديو '+(i+1);link.value=list[i]?'https://www.tiktok.com/@2yosef242/video/'+list[i].id:'';
+text.maxLength=80;text.placeholder='الجملة';text.value=list[i]?list[i].text:'';$('rows').append(link,text)}}
+$('videos').onsubmit=async(e)=>{e.preventDefault();const f=[...$('rows').children],items=[0,1,2,3].map(i=>({link:f[i*2].value,text:f[i*2+1].value}));
+$('status').textContent='بيتحفظ...';try{const d=await api('/admin/videos',{items});await loadVideos();$('status').textContent='اتحفظ '+d.saved+' فيديو ✅'}catch(x){$('status').textContent=x.message}$('status').scrollIntoView()};
+$('login').onsubmit=async(e)=>{e.preventDefault();pass=$('pass').value;try{await stats();await loadVideos();$('videos').hidden=false;$('login').hidden=true;$('send').hidden=false;$('status').textContent=''}catch(x){$('status').textContent=x.message}};
 $('send').onsubmit=async(e)=>{e.preventDefault();if(e.submitter.disabled)return;e.submitter.disabled=true;let after=0,sent=0,failed=0;$('status').textContent='بيتبعت...';
 try{do{const d=await api('/admin/send',{title:$('title').value,message:$('message').value,url:$('url').value,after});sent+=d.sent;failed+=d.failed;after=d.next}while(after);
 $('status').textContent='خدمة الإشعارات قبلت '+sent+'، وفشل '+failed+'. تطبيق الأندرويد هيعرضه خلال ربع ساعة تقريباً.';await stats()}catch(x){$('status').textContent=x.message+' (اتبعت قبل الخطأ: '+sent+')'}e.submitter.disabled=false};

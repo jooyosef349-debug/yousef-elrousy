@@ -100,6 +100,7 @@ body{padding-inline:16px}
         <a class="app" href="https://wa.me/201146658306" target="_blank" rel="noopener"><span class="ico wa">✆</span><small>WhatsApp</small></a>
         <a class="app" href="https://www.facebook.com/share/1HAmSzVWCF/" target="_blank" rel="noopener"><span class="ico" style="background:#1877f2;font:700 52px Arial,sans-serif">f</span><small>Facebook</small></a>
         <a class="app" id="appShare" href="https://wa.me/?text=YOUSEF%20ELROUSY%20-%20THE%20RUSSIAN%20IS%20HERE.%20%F0%9F%94%A5%0Ahttps%3A//jooyosef349-debug.github.io/yousef-elrousy/" target="_blank" rel="noopener"><span class="ico" style="background:linear-gradient(135deg,#7b5cff,#2aa8ff)"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4.2M8.6 13.4l6.8 4.2"/></svg></span><small>شارك</small></a>
+        <a class="app" href="https://yousef-elrousy.jooyosef349.workers.dev/" target="_blank" rel="noopener"><span class="ico" style="background:linear-gradient(135deg,#4a4a57,#17171d)"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><small>الأدمن</small></a>
       </div>
     </section>
 
@@ -429,7 +430,7 @@ const t=document.createElement('p');t.textContent=v.text;t.style.cssText='font-w
 const f=document.createElement('iframe');f.src='https://www.tiktok.com/embed/v2/'+v.id;f.title=v.text;f.loading='lazy';f.allow='autoplay; encrypted-media; fullscreen';
 f.style.cssText='width:100%;height:700px;border:0;border-radius:16px;background:#fff';box.append(t,f);}}
 document.querySelector('#appTiktok').addEventListener('click',()=>{drawPicks();
-fetch('https://raw.githubusercontent.com/jooyosef349-debug/yousef-elrousy/main/videos.json',{cache:'no-store'})
+fetch('https://yousef-elrousy.jooyosef349.workers.dev/videos',{cache:'no-store'})
 .then(r=>r.ok?r.json():Promise.reject()).then(l=>{if(Array.isArray(l)&&l.length){picks=l.slice(0,4);drawPicks();}}).catch(()=>{});});
 </script>
 <style>
