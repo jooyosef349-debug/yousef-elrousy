@@ -74,6 +74,8 @@ export class Store {
 
   // Five wrong passwords from one address lock it for 15 minutes.
   async denied(request) {
+    const expected = String(this.env.ADMIN_PASSWORD || '').trim();
+    if (!expected) return json({ error: 'كلمة السر لسه متحطتش في Cloudflare (ADMIN_PASSWORD)' }, 503);
     const ip = request.headers.get('cf-connecting-ip') || '?';
     const row = this.sql.exec('SELECT n, at FROM fails WHERE ip = ?', ip).toArray()[0];
     const recent = row && Date.now() - row.at < 15 * 60 * 1000;
@@ -81,8 +83,8 @@ export class Store {
     const hash = async (s) => b64u(await crypto.subtle.digest('SHA-256', enc.encode(s)));
     const given = (request.headers.get('authorization') || '').replace(/^Bearer /, '');
     let password = '';
-    try { password = decodeURIComponent(given); } catch {}
-    if (this.env.ADMIN_PASSWORD && (await hash(password)) === (await hash(this.env.ADMIN_PASSWORD))) {
+    try { password = decodeURIComponent(given).trim(); } catch {}
+    if ((await hash(password)) === (await hash(expected))) {
       this.sql.exec('DELETE FROM fails WHERE ip = ?', ip);
       return null;
     }
