@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
     private static final String LIVE = "https://jooyosef349-debug.github.io/yousef-elrousy/app.html";
     private static final String BUNDLED = "file:///android_asset/index.html";
     private WebView web;
-    private long loadedAt;
+    private long leftAt;
     private ValueCallback<Uri[]> picking;
 
     @Override
