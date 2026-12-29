@@ -99,6 +99,7 @@ body{padding-inline:16px}
         <button class="app" id="appTiktok"><span class="ico tt">♪</span><small>TikTok</small></button>
         <a class="app" href="https://wa.me/201146658306" target="_blank" rel="noopener"><span class="ico wa">✆</span><small>WhatsApp</small></a>
         <a class="app" href="https://www.facebook.com/share/1HAmSzVWCF/" target="_blank" rel="noopener"><span class="ico" style="background:#1877f2;font:700 52px Arial,sans-serif">f</span><small>Facebook</small></a>
+        <a class="app" id="appShare" href="https://wa.me/?text=YOUSEF%20ELROUSY%20-%20THE%20RUSSIAN%20IS%20HERE.%20%F0%9F%94%A5%0Ahttps%3A//jooyosef349-debug.github.io/yousef-elrousy/" target="_blank" rel="noopener"><span class="ico" style="background:linear-gradient(135deg,#7b5cff,#2aa8ff)"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4.2M8.6 13.4l6.8 4.2"/></svg></span><small>شارك</small></a>
       </div>
     </section>
 
@@ -469,14 +470,20 @@ new MutationObserver(()=>{if(was&&!home.hidden&&!document.querySelector('#lock:n
 const card=document.createElement('div');card.id='ayahCard';card.dir='rtl';card.hidden=true;
 card.innerHTML='<p id="ayahText"></p><small id="ayahRef"></small>';
 const lock=document.querySelector('#lock');lock.append(card);
-function next(q,pool){const [i,n]=pool[Math.floor(Math.random()*pool.length)];
+let timer;function next(q,pool){clearTimeout(timer);const [i,n]=pool[Math.floor(Math.random()*pool.length)];
 card.querySelector('#ayahText').textContent=q.v[i][n];
 card.querySelector('#ayahRef').textContent='سورة '+q.names[i]+' - آية '+(n+1).toLocaleString('ar-EG')+'';
 card.hidden=false;card.classList.remove('out');
-setTimeout(()=>{card.classList.add('out');setTimeout(()=>next(q,pool),600)},Math.max(9000,q.v[i][n].length*90));}
+timer=setTimeout(()=>{card.classList.add('out');timer=setTimeout(()=>next(q,pool),600)},Math.max(9000,q.v[i][n].length*90));}
 const s=document.createElement('script');s.src='quran.js';
-s.onload=()=>{const q=window.QURAN,pool=[];q.v.forEach((sura,i)=>sura.forEach((t,n)=>{if(t.length<=220)pool.push([i,n])}));next(q,pool)};
+s.onload=()=>{const q=window.QURAN,pool=[];q.v.forEach((sura,i)=>sura.forEach((t,n)=>{if(t.length<=220)pool.push([i,n])}));next(q,pool);lock.addEventListener('click',e=>{if(!e.target.closest('button,a'))next(q,pool)})};
 document.head.append(s);
 })();
+</script>
+<style>.apps{display:grid!important;grid-template-columns:repeat(4,70px);justify-content:center;row-gap:18px}#home .app:nth-child(5){animation-delay:.28s}</style>
+<script>
+// The phone's own share sheet where it exists; otherwise the link opens WhatsApp's share screen.
+document.querySelector('#appShare').addEventListener('click',e=>{if(!navigator.share)return;e.preventDefault();
+navigator.share({title:'YOUSEF ELROUSY',text:'THE RUSSIAN IS HERE. 🔥',url:'https://jooyosef349-debug.github.io/yousef-elrousy/'}).catch(()=>{})});
 </script>
 </body></html>
