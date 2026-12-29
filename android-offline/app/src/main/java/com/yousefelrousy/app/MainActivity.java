@@ -118,6 +118,15 @@ public class MainActivity extends Activity {
         }
     }
 
+    // The phone's back button closes the open screen instead of leaving the app.
+    @Override
+    public void onBackPressed() {
+        web.evaluateJavascript("(()=>{const b=[...document.querySelectorAll('.ov .top button,.view:not([hidden]) .back,#admin:not([hidden]) .back')];"
+            + "if(!b.length)return false;b[0].click();return true})()", closed -> {
+            if (!"true".equals(closed)) finish();
+        });
+    }
+
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         if (code == 2 && picking != null) {

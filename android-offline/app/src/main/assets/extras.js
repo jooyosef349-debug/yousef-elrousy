@@ -225,7 +225,24 @@
       return out;
     };
 
-    const when = input('', 'datetime-local'), title = input('اسم اللايف'), sched = area('جدول اللايفات، كل يوم في سطر'), phrases = area('جملك إنت، كل جملة في سطر'), weekly = input('لينك فيديو الأسبوع');
+    // Day and time are plain buttons: no system picker window to close or get lost in.
+    const chips = (values, label) => {
+      const row = el('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;margin:4px 0' }), pick = { value: null, row };
+      pick.set = (v) => { pick.value = v; [...row.children].forEach((b, i) => { b.style.background = values[i] === v ? '#fe2c55' : '#2b2b36'; }); };
+      row.append(...values.map((v) => el('button', { type: 'button', textContent: label(v), style: 'border:0;border-radius:99px;padding:9px 13px;color:#fff;background:#2b2b36;font:700 14px system-ui', onclick: () => pick.set(v) })));
+      return pick;
+    };
+    const day = chips([0, 1, 2, 3, 4, 5, 6], (n) => n === 0 ? 'النهارده' : n === 1 ? 'بكرة' : new Date(Date.now() + n * 864e5).toLocaleDateString('ar-EG', { weekday: 'long' }));
+    const hour = chips([12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], (n) => n.toLocaleString('ar-EG'));
+    const half = chips(['am', 'pm'], (v) => v === 'am' ? 'صباحاً' : 'مساءً'), minute = chips([0, 15, 30, 45], (n) => ':' + String(n).padStart(2, '0'));
+    half.set('pm'); minute.set(0);
+    const chosen = () => {
+      if (day.value === null || hour.value === null) throw new Error('اختار اليوم والساعة');
+      const d = new Date(); d.setDate(d.getDate() + day.value); d.setHours((hour.value % 12) + (half.value === 'pm' ? 12 : 0), minute.value, 0, 0);
+      if (d < new Date()) throw new Error('الميعاد ده عدى، اختار ميعاد جاي');
+      return d.toISOString();
+    };
+    const title = input('اسم اللايف'), sched = area('جدول اللايفات، كل يوم في سطر'), phrases = area('جملك إنت، كل جملة في سطر'), weekly = input('لينك فيديو الأسبوع');
     const links = [0, 1, 2, 3].map(() => [input('اسم المنصة (Instagram)'), input('https://...', 'url')]);
     const question = input('سؤال التصويت'), options = [0, 1, 2, 3].map((i) => input('اختيار ' + (i + 1)));
     box.append(
@@ -234,7 +251,9 @@
         if (!file.files[0]) throw new Error('اختار صورة الأول');
         say('بنرفع...'); await call('/admin/pic', { kind: kind.value, image: await shrink(file.files[0]) }); file.value = ''; await loadPics(); say('اترفعت ✅');
       }), el('small', { textContent: 'دوس على أي صورة تحت علشان تمسحها' }), pics),
-      section('⏳ ميعاد اللايف الجاي', when, title, save('حفظ الميعاد', async () => { await call('/admin/info', { next: { at: when.value ? new Date(when.value).toISOString() : '', title: title.value } }); say('اتحفظ ✅'); })),
+      section('⏳ ميعاد اللايف الجاي', day.row, hour.row, half.row, minute.row, title,
+        save('حفظ الميعاد', async () => { await call('/admin/info', { next: { at: chosen(), title: title.value } }); say('اتحفظ ✅'); }),
+        button('امسح الميعاد', run(async () => { await call('/admin/info', { next: {} }); say('اتمسح ✅'); }), 'btn')),
       section('🗓️ جدول اللايفات', sched, save('حفظ الجدول', async () => { await call('/admin/info', { schedule: sched.value }); say('اتحفظ ✅'); })),
       section('✍️ جمل شاشة القفل', phrases, save('حفظ الجمل', async () => { await call('/admin/info', { phrases: phrases.value.split('\n') }); say('اتحفظت ✅'); })),
       section('⭐ فيديو الأسبوع', weekly, save('حفظ الفيديو', async () => { await call('/admin/info', { weekly: weekly.value }); say('اتحفظ ✅'); })),
@@ -244,7 +263,11 @@
     api('/extras').then((d) => {
       sched.value = d.schedule; phrases.value = d.phrases.join('\n'); title.value = d.next?.title || '';
       weekly.value = d.weekly ? 'https://www.tiktok.com/@2yosef242/video/' + d.weekly : '';
-      if (d.next) when.value = new Date(d.next.at - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      if (d.next) {
+        const at = new Date(d.next.at);
+        day.set(Math.round((new Date(at).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5));
+        hour.set(at.getHours() % 12 || 12); half.set(at.getHours() < 12 ? 'am' : 'pm'); minute.set(at.getMinutes());
+      }
       d.links.forEach((l, i) => { links[i][0].value = l.name; links[i][1].value = l.url; });
       if (d.poll) { question.value = d.poll.question; d.poll.options.forEach((o, i) => { options[i].value = o; }); }
     }).catch(() => {});
