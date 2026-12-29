@@ -101,6 +101,7 @@ body{padding-inline:16px}
         <a class="app" href="https://www.facebook.com/share/1HAmSzVWCF/" target="_blank" rel="noopener"><span class="ico" style="background:#1877f2;font:700 52px Arial,sans-serif">f</span><small>Facebook</small></a>
         <a class="app" id="appShare" href="https://wa.me/?text=YOUSEF%20ELROUSY%20-%20THE%20RUSSIAN%20IS%20HERE.%20%F0%9F%94%A5%0Ahttps%3A//jooyosef349-debug.github.io/yousef-elrousy/" target="_blank" rel="noopener"><span class="ico" style="background:linear-gradient(135deg,#7b5cff,#2aa8ff)"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4.2M8.6 13.4l6.8 4.2"/></svg></span><small>شارك</small></a>
         <button class="app" id="appAdmin"><span class="ico" style="background:linear-gradient(135deg,#4a4a57,#17171d)"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><small>الأدمن</small></button>
+        <button class="app" id="appAbout"><span class="ico" style="background:linear-gradient(135deg,#14b8a6,#0f766e);font:800 38px Arial,sans-serif">؟</span><small>مين الروسي</small></button>
       </div>
     </section>
 
@@ -130,10 +131,24 @@ body{padding-inline:16px}
         <form id="admLogin"><input id="admPass" type="password" placeholder="كلمة السر" required autocomplete="current-password"><button class="btn primary">دخول</button></form>
         <div id="admPanel" hidden>
           <p id="admCount"></p>
+          <form id="admLive"><button class="btn primary" style="background:#e11d2e">🔴 الروسي لايف دلوقتي</button><button type="button" id="admLiveOff" class="btn">خلصت اللايف</button></form>
           <form id="admVideos"><b>فيديوهات TikTok (الأحدث في الأول)</b><div id="admRows"></div><button class="btn primary">حفظ الفيديوهات</button></form>
           <form id="admSend"><b>ابعت إشعار</b><input id="admTitle" maxlength="80" placeholder="العنوان" required><textarea id="admMessage" maxlength="200" rows="3" placeholder="الرسالة" required></textarea><input id="admUrl" type="url" dir="ltr" placeholder="https:// لينك (اختياري)"><button class="btn primary">ابعت للمشتركين</button></form>
+          <form id="admBg"><b>تغيير الخلفية</b><input id="admFile" type="file" accept="image/*" required><button class="btn primary">حط الصورة دي</button><button type="button" id="admBgReset" class="btn">رجّع الخلفية الأصلية</button></form>
+          <form id="admAbout"><b>كلام صفحة "مين الروسي؟"</b><textarea id="admAboutText" rows="4" maxlength="600" placeholder="اكتب كلمتين عنك"></textarea><button class="btn primary">حفظ الكلام</button></form>
         </div>
         <p id="admStatus"></p>
+      </div>
+    </section>
+
+    <section id="about" class="view sheet" hidden dir="rtl">
+      <div class="bar"><button class="back">‹ رجوع</button><strong>مين الروسي؟</strong></div>
+      <div class="scroll" style="text-align:center">
+        <div id="aboutPhoto"></div>
+        <h2 style="margin:14px 0 4px">YOUSEF ELROUSY</h2>
+        <p style="color:#ff7a2f;letter-spacing:3px;margin:0" dir="ltr">THE RUSSIAN IS HERE.</p>
+        <p id="aboutText" style="white-space:pre-line;line-height:1.9">تابعني على TikTok @2yosef242</p>
+        <a class="btn primary" href="https://www.tiktok.com/@2yosef242" target="_blank" rel="noopener">تابعني</a>
       </div>
     </section>
 
@@ -274,7 +289,7 @@ $('#btnSilent').onclick = () => {
 };
 
 /* ---- screens ---- */
-const views = ['lock', 'home', 'tiktok', 'center', 'updates', 'admin'];
+const views = ['lock', 'home', 'tiktok', 'center', 'updates', 'admin', 'about'];
 let current = 'lock';
 let locked = true;
 let power = 'on'; // on | sleep | off
@@ -377,6 +392,7 @@ function refresh() {
 }
 $('#appTiktok').onclick = () => { show('tiktok'); refresh(); };
 $('#appAdmin').addEventListener('click', () => show('admin'));
+$('#appAbout').addEventListener('click', () => show('about'));
 
 /* ---- updates: compares the installed build (set by the app) with the newest release ---- */
 async function checkUpdates() {
@@ -495,7 +511,7 @@ s.onload=()=>{const q=window.QURAN,pool=[];q.v.forEach((sura,i)=>sura.forEach((t
 document.head.append(s);
 })();
 </script>
-<style>.apps{display:grid!important;grid-template-columns:repeat(4,70px);justify-content:center;row-gap:18px}#home .app:nth-child(5){animation-delay:.28s}</style>
+<style>.apps{display:grid!important;grid-template-columns:repeat(4,70px);justify-content:center;row-gap:18px}#home .app:nth-child(5){animation-delay:.28s}#home .app:nth-child(n+7){animation-delay:.4s}</style>
 <script>
 // The phone's own share sheet where it exists; otherwise the link opens WhatsApp's share screen.
 document.querySelector('#appShare').addEventListener('click',e=>{if(!navigator.share)return;e.preventDefault();
@@ -515,13 +531,40 @@ const API='https://yousef-elrousy.jooyosef349.workers.dev',$=s=>document.querySe
 document.body.append($('#admin'));
 const say=t=>{$('#admStatus').textContent=t;$('#admStatus').scrollIntoView({block:'nearest'})};
 async function call(path,body){let r;try{r=await fetch(API+path,{method:'POST',headers:{authorization:'Bearer '+encodeURIComponent(pass)},body:JSON.stringify(body||{})})}catch{throw new Error('مفيش اتصال بالسيرفر. اتأكد من النت.')}const d=await r.json();if(!r.ok)throw new Error(d.error);return d}
-async function stats(){$('#admCount').textContent='مشتركين الموقع: '+(await call('/admin/stats')).subscribers}
+async function stats(){const d=await call('/admin/stats');$('#admCount').textContent='دخلوا النهارده: '+d.today+' · من الأول: '+d.total+' · مشتركين الموقع: '+d.subscribers;
+const site=await(await fetch(API+'/site',{cache:'no-store'})).json();$('#admAboutText').value=site.about}
 async function loadVideos(){const list=await(await fetch(API+'/videos',{cache:'no-store'})).json(),rows=$('#admRows');rows.replaceChildren();
 for(let i=0;i<4;i++){const link=document.createElement('input'),text=document.createElement('input');link.dir='ltr';link.placeholder='لينك الفيديو '+(i+1);link.value=list[i]?'https://www.tiktok.com/@2yosef242/video/'+list[i].id:'';text.maxLength=80;text.placeholder='الجملة';text.value=list[i]?list[i].text:'';rows.append(link,text)}}
 function form(id,work){$(id).addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('button');if(b.disabled)return;b.disabled=true;try{await work()}catch(x){say(x.message)}b.disabled=false})}
 form('#admLogin',async()=>{pass=$('#admPass').value;say('ثواني...');await stats();await loadVideos();$('#admPass').value='';$('#admLogin').hidden=true;$('#admPanel').hidden=false;say('')});
 form('#admVideos',async()=>{const f=[...$('#admRows').children];say('بيتحفظ...');const d=await call('/admin/videos',{items:[0,1,2,3].map(i=>({link:f[i*2].value,text:f[i*2+1].value}))});await loadVideos();say('اتحفظ '+d.saved+' فيديو ✅')});
-form('#admSend',async()=>{let after=0,sent=0,failed=0;say('بيتبعت...');do{const d=await call('/admin/send',{title:$('#admTitle').value,message:$('#admMessage').value,url:$('#admUrl').value,after});sent+=d.sent;failed+=d.failed;after=d.next}while(after);say('خدمة الإشعارات قبلت '+sent+'، وفشل '+failed+'. التطبيق هيعرضه خلال ربع ساعة تقريباً.')});
+async function broadcast(title,message,url){let after=0,sent=0,failed=0;say('بيتبعت...');do{const d=await call('/admin/send',{title,message,url,after});sent+=d.sent;failed+=d.failed;after=d.next}while(after);return 'خدمة الإشعارات قبلت '+sent+'، وفشل '+failed+'. التطبيق هيعرضه خلال ربع ساعة تقريباً.'}
+form('#admSend',async()=>say(await broadcast($('#admTitle').value,$('#admMessage').value,$('#admUrl').value)));
+form('#admLive',async()=>{await call('/admin/live',{on:true});dispatchEvent(new Event('site-changed'));say('الشريط الأحمر ظهر. '+await broadcast('🔴 الروسي لايف دلوقتي','ادخل مستنيك يا حبيبي ❤️','https://www.tiktok.com/@2yosef242/live'))});
+$('#admLiveOff').addEventListener('click',()=>call('/admin/live',{on:false}).then(()=>{dispatchEvent(new Event('site-changed'));say('شلنا شريط اللايف ✅')}).catch(x=>say(x.message)));
+form('#admAbout',async()=>{await call('/admin/about',{text:$('#admAboutText').value});dispatchEvent(new Event('site-changed'));say('الكلام اتحفظ ✅')});
+// The picture is shrunk on the phone before it is uploaded.
+async function shrink(file){const img=await createImageBitmap(file).catch(()=>{throw new Error('الملف ده مش صورة')});let side=1800,quality=.82,data;
+do{const k=Math.min(1,side/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);data=c.toDataURL('image/jpeg',quality);side*=.8;quality-=.05}while(data.length>1300000);return data}
+form('#admBg',async()=>{say('بنرفع الصورة...');await call('/admin/bg',{image:await shrink($('#admFile').files[0])});dispatchEvent(new Event('site-changed'));say('الخلفية اتغيرت ✅')});
+$('#admBgReset').addEventListener('click',()=>call('/admin/bg',{image:''}).then(()=>{dispatchEvent(new Event('site-changed'));say('رجعت الخلفية الأصلية ✅')}).catch(x=>say(x.message)));
+})();
+</script>
+<style>
+.liveBar{position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap;padding:6px 18px;border-radius:99px;background:#e11d2e;color:#fff;font-weight:800;font-size:14px;text-decoration:none;text-shadow:none;animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{50%{opacity:.65}}
+#aboutPhoto{width:150px;height:150px;margin:10px auto 0;border-radius:50%;border:3px solid #ff7a2f;background:#222 center/cover}
+#admin input[type=file]{padding:10px}
+</style>
+<script>
+(()=>{
+// What the admin controls: the live banner, the wallpaper and the about text. Also reports one visit a day.
+const API='https://yousef-elrousy.jooyosef349.workers.dev',wall=document.querySelector('.wall b'),original=getComputedStyle(wall).backgroundImage,about=document.querySelector('#aboutText'),plain=about.textContent;
+const bars=['#lock','#home'].map(id=>{const a=document.createElement('a');a.className='liveBar';a.href='https://www.tiktok.com/@2yosef242/live';a.target='_blank';a.rel='noopener';a.textContent='🔴 الروسي لايف دلوقتي';a.hidden=true;a.addEventListener('click',e=>e.stopPropagation());document.querySelector(id).append(a);return a});
+const photo=()=>document.querySelector('#aboutPhoto').style.backgroundImage=getComputedStyle(wall).backgroundImage;photo();
+async function load(){try{const s=await(await fetch(API+'/site',{cache:'no-store'})).json();bars.forEach(b=>b.hidden=!s.live);wall.style.backgroundImage=s.bg?'url("'+API+'/bg?v='+Number(s.bg)+'")':original;about.textContent=s.about||plain;photo()}catch{}}
+load();addEventListener('site-changed',load);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});setInterval(()=>{if(!document.hidden)load()},120000);
+if(location.protocol==='https:')try{const day=new Date().toDateString();if(localStorage.getItem('visited')!==day){fetch(API+'/visit',{method:'POST'}).then(r=>{if(r.ok)localStorage.setItem('visited',day)}).catch(()=>{})}}catch{}
 })();
 </script>
 </body></html>

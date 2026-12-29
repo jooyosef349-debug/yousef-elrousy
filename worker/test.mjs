@@ -5,7 +5,7 @@ import worker, { Store } from './worker.js';
 
 const db = new DatabaseSync(':memory:'), kv = new Map();
 const sql = { exec(q, ...a) { const s = db.prepare(q); const rows = /^SELECT/.test(q) ? s.all(...a) : (s.run(...a), []); return { toArray: () => rows, one: () => rows[0] }; } };
-const store = new Store({ storage: { sql, get: async (k) => kv.get(k), put: async (k, v) => kv.set(k, v) } }, { ADMIN_PASSWORD: 'كلمة sir 123456' });
+const store = new Store({ storage: { sql, get: async (k) => kv.get(k), put: async (k, v) => kv.set(k, v), delete: async (k) => kv.delete(k) } }, { ADMIN_PASSWORD: 'كلمة sir 123456' });
 const env = { STORE: { idFromName: () => 0, get: () => store } };
 const call = (path, body, pass) => worker.fetch(new Request('https://x.dev' + path, body ? { method: 'POST', body: JSON.stringify(body), headers: pass ? { authorization: 'Bearer ' + encodeURIComponent(pass) } : {} } : {}), env);
 
@@ -33,6 +33,20 @@ assert.equal((await call('/videos')).status, 200);
 assert.equal((await call('/admin/videos', { items: [{ link: 'https://evil.example/video/7700000000000000001' }] }, ok)).status, 400);
 assert.equal((await call('/admin/videos', { items: [{ link: 'https://vt.tiktok.com/abc/', text: 'جديد' }, { link: '' }] }, ok)).status, 200);
 assert.deepEqual(await (await call('/videos')).json(), [{ id: '7700000000000000001', text: 'جديد' }]);
+
+const site = async () => (await call('/site')).json();
+assert.equal((await call('/admin/live', { on: true }, ok)).status, 200);
+assert.equal((await site()).live, true);
+await call('/admin/live', { on: false }, ok);
+assert.equal((await site()).live, false);
+await call('/visit', {}); await call('/visit', {});
+assert.equal((await (await call('/admin/stats', {}, ok)).json()).today, 2);
+const jpeg = 'data:image/jpeg;base64,' + Buffer.alloc(9000, 7).toString('base64');
+assert.equal((await call('/admin/bg', { image: jpeg }, ok)).status, 200);
+assert.equal((await (await call('/bg')).arrayBuffer()).byteLength, 9000);
+assert((await site()).bg > 0);
+await call('/admin/bg', { image: '' }, ok);
+assert.equal((await call('/bg')).status, 404);
 
 // Decrypt as the browser would.
 const d = Buffer.from(seen.body), salt = d.subarray(0, 16), asRaw = d.subarray(21, 21 + d[20]);

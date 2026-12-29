@@ -65,6 +65,8 @@ async function vapidHeader(endpoint, keys) {
   return `vapid t=${data}.${b64u(sig)}, k=${keys.publicKey}`;
 }
 
+const cairoDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
 
 export function validSubscription(s) {
@@ -129,6 +131,27 @@ export class Store {
       return json(last && Date.now() - last.id < 24 * 3600 * 1000 ? last : {});
     }
     if (get && pathname === '/videos') return json((await this.storage.get('videos')) || DEFAULT_VIDEOS);
+    if (get && pathname === '/site') {
+      return json({
+        live: ((await this.storage.get('liveUntil')) || 0) > Date.now(),
+        bg: (await this.storage.get('bgVersion')) || 0,
+        about: (await this.storage.get('about')) || '',
+      });
+    }
+    if (get && pathname === '/bg') {
+      const image = await this.storage.get('bg');
+      return image ? new Response(image, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=300' } }) : json({ error: 'not found' }, 404);
+    }
+    // A rough count: the page reports once a day per browser. No address or identity is stored.
+    if (post && pathname === '/visit') {
+      const day = cairoDay(), visits = (await this.storage.get('visits')) || { day, today: 0, total: 0 };
+      if (visits.day !== day) Object.assign(visits, { day, today: 0 });
+      visits.today++; visits.total++;
+      await this.storage.put('visits', visits);
+      return json({ ok: true });
+    }
+    // Pictures are large, so the password is checked before the body is read.
+    if (post && pathname === '/admin/bg') return (await this.denied(request)) || this.saveBackground(await request.text());
     let body = {};
     if (post) try { body = JSON.parse((await request.text()).slice(0, 4000)) || {}; } catch {}
 
@@ -143,7 +166,25 @@ export class Store {
       return json({ ok: true });
     }
     if (post && pathname === '/admin/videos') return (await this.denied(request)) || this.saveVideos(body);
-    if (post && pathname === '/admin/stats') return (await this.denied(request)) || json({ subscribers: this.count() });
+    if (post && pathname === '/admin/stats') {
+      const refused = await this.denied(request);
+      if (refused) return refused;
+      const visits = (await this.storage.get('visits')) || { today: 0, total: 0 };
+      return json({ subscribers: this.count(), today: visits.day === cairoDay() ? visits.today : 0, total: visits.total });
+    }
+    if (post && pathname === '/admin/live') {
+      const refused = await this.denied(request);
+      if (refused) return refused;
+      // Turns itself off after three hours in case it is forgotten.
+      await this.storage.put('liveUntil', body.on ? Date.now() + 3 * 3600 * 1000 : 0);
+      return json({ live: !!body.on });
+    }
+    if (post && pathname === '/admin/about') {
+      const refused = await this.denied(request);
+      if (refused) return refused;
+      await this.storage.put('about', String(body.text || '').trim().slice(0, 600));
+      return json({ ok: true });
+    }
     if (post && pathname === '/admin/send') return (await this.denied(request)) || this.send(body);
     return json({ error: 'not found' }, 404);
   }
@@ -159,6 +200,17 @@ export class Store {
     if (!list.length) return json({ error: 'حط لينك واحد على الأقل' }, 400);
     await this.storage.put('videos', list);
     return json({ saved: list.length });
+  }
+
+  async saveBackground(text) {
+    let image = '';
+    try { image = String(JSON.parse(text).image || ''); } catch {}
+    if (!image) { await this.storage.put('bgVersion', 0); await this.storage.delete('bg'); return json({ ok: true }); }
+    const found = image.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+    if (!found || image.length > 1400000) return json({ error: 'الصورة كبيرة أو مش مظبوطة' }, 400);
+    await this.storage.put('bg', Uint8Array.from(atob(found[1]), (c) => c.charCodeAt(0)));
+    await this.storage.put('bgVersion', Date.now());
+    return json({ ok: true });
   }
 
   // Sends one batch and returns where to continue from.
