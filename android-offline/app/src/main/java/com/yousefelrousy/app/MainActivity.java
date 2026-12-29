@@ -98,6 +98,17 @@ public class MainActivity extends Activity {
         }
     }
 
+    // Only people who tapped "allow notifications" here get the panel's messages.
+    private void checkMessages() {
+        boolean wanted = getSharedPreferences("ye", MODE_PRIVATE).getBoolean("wanted", false);
+        if (wanted || enabled()) CheckJob.start(this);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        checkMessages();
+    }
+
     // Runs when coming back from the settings screen.
     @Override
     protected void onResume() {
@@ -108,6 +119,7 @@ public class MainActivity extends Activity {
             web.loadUrl(LIVE);
         }
         showState();
+        checkMessages();
     }
 
     private boolean askForPermission() {
@@ -120,6 +132,8 @@ public class MainActivity extends Activity {
 
     // Step 1: allow notifications. Step 2 (pressing again): allow reading TikTok's notifications.
     private void enable() {
+        getSharedPreferences("ye", MODE_PRIVATE).edit().putBoolean("wanted", true).apply();
+        checkMessages();
         if (askForPermission()) return;
         String allowed = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
         if (allowed != null && allowed.contains(getPackageName())) {

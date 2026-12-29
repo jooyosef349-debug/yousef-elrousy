@@ -28,7 +28,6 @@ final class Notices {
     };
 
     static void show(Context context, boolean live, PendingIntent open) {
-        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         SharedPreferences prefs = context.getSharedPreferences("ye", Context.MODE_PRIVATE);
         // Each kind walks through its own list, so the phrase changes every time.
         String counter = live ? "live" : "video";
@@ -39,6 +38,11 @@ final class Notices {
             Intent profile = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.tiktok.com/@2yosef242"));
             open = PendingIntent.getActivity(context, 0, profile, PendingIntent.FLAG_IMMUTABLE);
         }
+        post(context, live ? "🔴 الروسي لايف دلوقتي" : "YOUSEF ELROUSY", phrases[i % phrases.length], open);
+    }
+
+    static void post(Context context, String title, String text, PendingIntent open) {
+        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         Notification.Builder builder;
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(new NotificationChannel("ye", "جديد الروسي", NotificationManager.IMPORTANCE_HIGH));
@@ -48,8 +52,9 @@ final class Notices {
         }
         builder.setSmallIcon(android.R.drawable.ic_media_play)
             .setLargeIcon(BitmapFactory.decodeResource(context.getResources(), R.drawable.icon))
-            .setContentTitle(live ? "🔴 الروسي لايف دلوقتي" : "YOUSEF ELROUSY")
-            .setContentText(phrases[i % phrases.length])
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(new Notification.BigTextStyle().bigText(text))
             .setContentIntent(open)
             .setAutoCancel(true);
         manager.notify((int) (System.currentTimeMillis() & 0x7fffffff), builder.build());

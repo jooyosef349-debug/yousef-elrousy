@@ -98,6 +98,11 @@ export class Store {
     const { pathname } = new URL(request.url);
     const get = request.method === 'GET', post = request.method === 'POST';
     if (get && pathname === '/vapid') return json({ key: (await this.keys()).publicKey });
+    // The Android app has no web push, so it asks for the newest message (kept for a day).
+    if (get && pathname === '/latest') {
+      const last = await this.storage.get('latest');
+      return json(last && Date.now() - last.id < 24 * 3600 * 1000 ? last : {});
+    }
     let body = {};
     if (post) try { body = JSON.parse((await request.text()).slice(0, 4000)) || {}; } catch {}
 
@@ -122,6 +127,7 @@ export class Store {
     message = String(message || '').trim().slice(0, 200);
     if (!title || !message) return json({ error: 'اكتب العنوان والرسالة' }, 400);
     if (url && !/^https:\/\/\S+$/.test(url)) return json({ error: 'اللينك لازم يبدأ بـ https://' }, 400);
+    if (!Number(after)) await this.storage.put('latest', { id: Date.now(), title, body: message, url: url || HOME });
     const keys = await this.keys();
     const rows = this.sql.exec('SELECT * FROM subs WHERE id > ? ORDER BY id LIMIT ?', Number(after) || 0, BATCH).toArray();
     let sent = 0, failed = 0, removed = 0;
@@ -156,7 +162,7 @@ async function stats(){$('count').textContent='عدد المشتركين: '+(awa
 $('login').onsubmit=async(e)=>{e.preventDefault();pass=$('pass').value;try{await stats();$('login').hidden=true;$('send').hidden=false;$('status').textContent=''}catch(x){$('status').textContent=x.message}};
 $('send').onsubmit=async(e)=>{e.preventDefault();if(e.submitter.disabled)return;e.submitter.disabled=true;let after=0,sent=0,failed=0;$('status').textContent='بيتبعت...';
 try{do{const d=await api('/admin/send',{title:$('title').value,message:$('message').value,url:$('url').value,after});sent+=d.sent;failed+=d.failed;after=d.next}while(after);
-$('status').textContent='خدمة الإشعارات قبلت '+sent+'، وفشل '+failed;await stats()}catch(x){$('status').textContent=x.message+' (اتبعت قبل الخطأ: '+sent+')'}e.submitter.disabled=false};
+$('status').textContent='خدمة الإشعارات قبلت '+sent+'، وفشل '+failed+'. تطبيق الأندرويد هيعرضه خلال ربع ساعة تقريباً.';await stats()}catch(x){$('status').textContent=x.message+' (اتبعت قبل الخطأ: '+sent+')'}e.submitter.disabled=false};
 </script></html>`;
 
 export default {

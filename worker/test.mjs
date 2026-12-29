@@ -26,6 +26,8 @@ let seen;
 globalThis.fetch = async (url, init) => { seen = init; return new Response(null, { status: 201 }); };
 assert.deepEqual(await (await call('/admin/send', { title: 'لايف', message: 'ادخل' }, ok)).json(), { sent: 1, failed: 0, removed: 0, next: null });
 
+assert.equal((await (await call('/latest')).json()).title, 'لايف');
+
 // Decrypt as the browser would.
 const d = Buffer.from(seen.body), salt = d.subarray(0, 16), asRaw = d.subarray(21, 21 + d[20]);
 const hk = async (s, ikm, info, n) => Buffer.from(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: s, info }, await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), n * 8));
