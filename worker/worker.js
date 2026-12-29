@@ -102,11 +102,19 @@ export class Store {
     return keys;
   }
 
+  // Addresses are never stored as they are: only a salted fingerprint, to slow down guessing and spam.
+  async fingerprint(request) {
+    let salt = await this.storage.get('salt');
+    if (!salt) await this.storage.put('salt', (salt = b64u(crypto.getRandomValues(new Uint8Array(16)))));
+    return b64u(await crypto.subtle.digest('SHA-256', enc.encode(salt + (request.headers.get('cf-connecting-ip') || '?'))));
+  }
+
   // Five wrong passwords from one address lock it for 15 minutes.
   async denied(request) {
     const expected = String(this.env.ADMIN_PASSWORD || '').trim();
     if (!expected) return json({ error: 'كلمة السر لسه متحطتش في Cloudflare (ADMIN_PASSWORD)' }, 503);
-    const ip = request.headers.get('cf-connecting-ip') || '?';
+    const ip = await this.fingerprint(request);
+    this.sql.exec('DELETE FROM fails WHERE at < ?', Date.now() - 15 * 60 * 1000);
     const row = this.sql.exec('SELECT n, at FROM fails WHERE ip = ?', ip).toArray()[0];
     const recent = row && Date.now() - row.at < 15 * 60 * 1000;
     if (recent && row.n >= 5) return json({ error: 'محاولات كتير غلط. استنى ربع ساعة.' }, 429);
@@ -193,7 +201,7 @@ export class Store {
     }
     if (post && pathname === '/admin/send') return (await this.denied(request)) || this.send(body);
     if (post) {
-      const open = await extras.publicPost(this, pathname, body, request.headers.get('cf-connecting-ip') || '?', json);
+      const open = await extras.publicPost(this, pathname, body, await this.fingerprint(request), json);
       if (open) return open;
       if (pathname.startsWith('/admin/')) {
         const refused = await this.denied(request);

@@ -1,10 +1,10 @@
-// The three folders (audience, content, tools) and their admin controls.
+// The two folders (audience, content) and their admin controls.
 (() => {
   const API = 'https://yousef-elrousy.jooyosef349.workers.dev';
   const $ = (s, root = document) => root.querySelector(s);
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(Boolean)); return n; };
   const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-  let data = { guests: [], stories: [], gallery: [], links: [], phrases: [], hearts: 0 };
+  let data = { stories: [], gallery: [], links: [], phrases: [], hearts: 0 };
   const baseLines = [...(window.cheerLines || [])];
 
   document.head.append(el('style', { textContent: `
@@ -19,9 +19,7 @@
 .menu{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.menu button{border:0;border-radius:18px;background:#1c1c27;color:#fff;padding:20px 8px;font:700 15px system-ui,sans-serif}.menu b{display:block;font-size:32px;margin-bottom:6px}
 .ov img,.ov canvas{max-width:100%;border-radius:14px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.grid3 img{width:100%;height:120px;object-fit:cover}
 #game{position:relative;height:60vh;background:#111118;border-radius:18px;overflow:hidden;touch-action:none}#game img{position:absolute;width:70px;height:92px;object-fit:cover}
-#island.live{width:150px;background:#c4121f;color:#fff;font-weight:800}
-.wall b{filter:var(--wallfilter,none)}
-.btn.primary{background:var(--accent,#fe2c55)!important}` }));
+#island.live{width:150px;background:#c4121f;color:#fff;font-weight:800}` }));
 
   async function api(path, body) {
     let r;
@@ -57,10 +55,10 @@
     }));
   }
   function guestbook(back) {
-    const body = open('دفتر المحبين', back), name = el('input', { maxLength: 30, placeholder: 'اسمك' }), text = el('textarea', { rows: 3, maxLength: 300, placeholder: 'اكتب رسالتك' });
-    body.append(name, text, button('ابعت', async () => {
-      try { await api('/guest', { name: name.value, text: text.value }); text.value = ''; note(body, 'وصلت ✅ هتظهر بعد ما الروسي يوافق عليها.'); } catch (e) { note(body, e.message); }
-    }), ...data.guests.map((g) => card((g.name || 'حبيب') + ':\n' + g.text)));
+    const body = open('رسالة للروسي', back), name = el('input', { maxLength: 30, placeholder: 'اسمك (لو حابب)' }), text = el('textarea', { rows: 4, maxLength: 300, placeholder: 'اكتب رسالتك' });
+    body.append(card('رسالتك خاصة، بتظهر للروسي بس.'), name, text, button('ابعت', async () => {
+      try { await api('/guest', { name: name.value, text: text.value }); text.value = ''; note(body, 'وصلت للروسي ✅'); } catch (e) { note(body, e.message); }
+    }));
   }
   function poll(back) {
     const body = open('التصويت', back), p = data.poll;
@@ -132,42 +130,6 @@
   }
   const schedule = (back) => open('جدول اللايفات', back).append(card(data.schedule || 'لسه مفيش جدول.'));
 
-  // ---- tools ----
-  function camera(back) {
-    const body = open('كاميرا الروسي', back), file = el('input', { type: 'file', accept: 'image/*' });
-    file.setAttribute('capture', 'user');
-    const canvas = el('canvas', { hidden: true });
-    file.onchange = async () => {
-      try {
-        const img = await createImageBitmap(file.files[0]), k = Math.min(1, 1200 / Math.max(img.width, img.height));
-        canvas.width = img.width * k; canvas.height = img.height * k; canvas.hidden = false;
-        const c = canvas.getContext('2d');
-        c.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const g = c.createLinearGradient(0, 0, 0, canvas.height);
-        g.addColorStop(0, 'rgba(254,44,85,.18)'); g.addColorStop(.6, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.75)');
-        c.fillStyle = g; c.fillRect(0, 0, canvas.width, canvas.height);
-        c.strokeStyle = '#ff7a2f'; c.lineWidth = canvas.width / 60; c.strokeRect(0, 0, canvas.width, canvas.height);
-        c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '800 ' + canvas.width / 12 + 'px Arial';
-        c.fillText('THE RUSSIAN IS HERE.', canvas.width / 2, canvas.height - canvas.width / 14, canvas.width * .92);
-        note(body, 'خد سكرين شوت للصورة، أو دوس مشاركة لو ظهرت.');
-        if (navigator.canShare) canvas.toBlob((blob) => {
-          const pic = new File([blob], 'elrousy.jpg', { type: 'image/jpeg' });
-          if (navigator.canShare({ files: [pic] })) body.append(button('مشاركة', () => navigator.share({ files: [pic] }).catch(() => {})));
-        }, 'image/jpeg', .9);
-      } catch { note(body, 'الصورة دي مش راضية تفتح.'); }
-    };
-    body.append(card('اختار أو صور صورة، وهتاخد فلتر الروسي. صورتك بتفضل على موبايلك ومبتترفعش.'), file, canvas);
-  }
-  const themes = [['الأحمر الأصلي', '#fe2c55', 'none'], ['أزرق', '#1877f2', 'hue-rotate(20deg) saturate(1.4)'], ['بنفسجي', '#7b5cff', 'hue-rotate(60deg) saturate(1.3)'], ['أخضر', '#0f9d58', 'hue-rotate(-80deg)'], ['أبيض وأسود', '#555', 'grayscale(1)']];
-  function paint(i) {
-    const [, accent, filter] = themes[i] || themes[0];
-    document.documentElement.style.setProperty('--accent', accent);
-    document.documentElement.style.setProperty('--wallfilter', filter);
-  }
-  paint(Number(store.get('theme')) || 0);
-  const colors = (back) => open('لون الفون', back).append(...themes.map(([name, accent], i) => el('button', { type: 'button', className: 'btnx', style: 'background:' + accent, textContent: name, onclick: () => { paint(i); store.set('theme', i); } })));
-  const sponsor = (back) => open('للإعلانات', back).append(card('عاوز تعلن مع الروسي؟ ابعت على واتساب، والرسالة جاهزة.'), link('افتح واتساب', 'https://wa.me/201146658306?text=' + encodeURIComponent('أهلاً يوسف، عندي عرض إعلان:')));
-
   // ---- home icons ----
   const apps = $('.apps');
   const icon = (id, glyph, label, colorsCss, onclick) => el('button', { type: 'button', className: 'app', id, onclick },
@@ -176,11 +138,9 @@
     icon('appFans', '💬', 'الجمهور', 'linear-gradient(135deg,#ec4899,#8b5cf6)', () => menu('الجمهور', [
       ['❓', 'اسأل الروسي', (b) => sendBox('اسأل الروسي', 'question', 'سؤالك (من غير اسم)', b)],
       ['🔥', 'اقترح تحدي', (b) => sendBox('اقترح تحدي', 'challenge', 'التحدي اللي عاوزه', b)],
-      ['📊', 'التصويت', poll], ['📖', 'دفتر المحبين', guestbook], ['❤️', 'قلوب', hearts], ['🎮', 'امسك الروسي', game]])),
+      ['📊', 'التصويت', poll], ['💌', 'رسالة للروسي', guestbook], ['❤️', 'قلوب', hearts], ['🎮', 'امسك الروسي', game]])),
     icon('appMedia', '🎬', 'المحتوى', 'linear-gradient(135deg,#0ea5e9,#1e3a8a)', () => menu('المحتوى', [
-      ['⭕', 'ستوري', story], ['🖼️', 'الصور', gallery], ['⭐', 'فيديو الأسبوع', weekly], ['⏳', 'اللايف الجاي', nextLive], ['🗓️', 'جدول اللايفات', schedule]])),
-    icon('appTools', '🧰', 'أدوات', 'linear-gradient(135deg,#64748b,#1f2937)', () => menu('أدوات', [
-      ['📷', 'كاميرا الروسي', camera], ['🎨', 'لون الفون', colors], ['🤝', 'للإعلانات', sponsor]])));
+      ['⭕', 'ستوري', story], ['🖼️', 'الصور', gallery], ['⭐', 'فيديو الأسبوع', weekly], ['⏳', 'اللايف الجاي', nextLive], ['🗓️', 'جدول اللايفات', schedule]])));
 
   // Which icons people actually tap (names only).
   apps.addEventListener('click', (e) => {
@@ -240,9 +200,8 @@
     const inbox = el('div');
     const loadInbox = async () => {
       const d = await call('/admin/inbox');
-      const kinds = { question: '❓ سؤال', challenge: '🔥 تحدي', guest: '📖 دفتر' };
+      const kinds = { question: '❓ سؤال', challenge: '🔥 تحدي', guest: '💌 رسالة' };
       inbox.replaceChildren(...d.messages.map((m) => el('div', { className: 'cardx' }, (kinds[m.type] || '') + (m.name ? ' من ' + m.name : '') + '\n' + m.text,
-        m.type === 'guest' && !m.ok ? button('اعرضها للناس', run(async () => { await call('/admin/moderate', { id: m.id, action: 'approve' }); await loadInbox(); })) : null,
         button('امسح', run(async () => { await call('/admin/moderate', { id: m.id }); await loadInbox(); }), 'btnx grey'))));
       if (!d.messages.length) inbox.append(card('مفيش رسايل لسه.'));
       const taps = Object.entries(d.taps).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ': ' + v).join('\n');

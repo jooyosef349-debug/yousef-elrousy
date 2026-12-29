@@ -1,4 +1,4 @@
-// Community and content features. Public writes are rate limited; nothing a visitor writes is shown before approval.
+// Community and content features. Public writes are rate limited; what visitors write is readable by the admin only.
 const DAY = 24 * 3600 * 1000;
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const https = (v) => /^https:\/\/[^\s"'<>]+$/.test(v) && v.length < 500;
@@ -17,7 +17,6 @@ export async function publicData(store) {
     next: info.next || null, schedule: info.schedule || '', weekly: info.weekly || '', links: info.links || [], phrases: info.phrases || [],
     poll: poll && { id: poll.id, question: poll.question, options: poll.options, counts: poll.counts },
     hearts: await get('hearts', 0),
-    guests: store.sql.exec('SELECT name, text FROM msgs WHERE type = ? AND ok = 1 ORDER BY id DESC LIMIT 30', 'guest').toArray(),
     stories: store.sql.exec('SELECT id FROM pics WHERE kind = ? AND at > ? ORDER BY id', 'story', Date.now() - DAY).toArray().map((r) => r.id),
     gallery: store.sql.exec('SELECT id FROM pics WHERE kind = ? ORDER BY id DESC', 'gallery').toArray().map((r) => r.id),
   };
@@ -74,8 +73,7 @@ export async function admin(store, path, body, json) {
     });
   }
   if (path === '/admin/moderate') {
-    if (body.action === 'approve') sql.exec('UPDATE msgs SET ok = 1 WHERE id = ?', Number(body.id));
-    else sql.exec('DELETE FROM msgs WHERE id = ?', Number(body.id));
+    sql.exec('DELETE FROM msgs WHERE id = ?', Number(body.id));
     return json({ ok: true });
   }
   if (path === '/admin/info') {
