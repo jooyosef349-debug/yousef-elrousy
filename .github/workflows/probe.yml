@@ -1,0 +1,24 @@
+name: Check Cloudflare access
+on:
+  push:
+    paths: ['.github/workflows/probe.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          T=$(printf %s "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')
+          API=https://api.cloudflare.com/client/v4
+          get() { curl -sS -H "Authorization: Bearer $T" "$@"; }
+          A=$(get $API/accounts | jq -r '.result[0].id')
+          show() { echo "::notice::$1 $(jq -c '{success, errors, status: .result.status?}' 2>/dev/null)"; }
+          get $API/user/tokens/verify | show verify
+          get $API/accounts/$A/workers/scripts/yousef-elrousy/deployments | show deployments
+          get $API/accounts/$A/workers/account-settings | show account-settings
+          cd worker
+          get -X PUT $API/accounts/$A/workers/scripts/yousef-elrousy \
+            -F 'metadata={"main_module":"worker.js","compatibility_date":"2026-12-01","bindings":[{"type":"durable_object_namespace","name":"STORE","class_name":"Store"}],"migrations":{"new_tag":"v1","new_sqlite_classes":["Store"]}};type=application/json' \
+            -F 'worker.js=@worker.js;type=application/javascript+module' | show upload
