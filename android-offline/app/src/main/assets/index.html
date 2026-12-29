@@ -447,7 +447,7 @@ fetch('https://raw.githubusercontent.com/jooyosef349-debug/yousef-elrousy/main/v
 const lines=['ادخل مستنيك يا حبيبي ❤️','لايكك الجميل بيفرق معايا 🫶','سيبلي كومنتك المتين 💬','اكسبلورك الجميل يا غالي 🚀','اعادة نشر منك تفرق 🔁','حبيبي اللي دايماً منور 🌟'];
 const hello=document.createElement('p');hello.id='hello';hello.dir='rtl';document.querySelector('#lockTime').after(hello);
 let i=Math.floor(Math.random()*lines.length);hello.textContent=lines[i];
-setInterval(()=>{hello.classList.add('out');setTimeout(()=>{i=(i+1)%lines.length;hello.textContent=lines[i];hello.classList.remove('out')},400)},3500);
+document.querySelector('#lock').addEventListener('click',e=>{if(e.target.closest('button,a'))return;i=(i+1)%lines.length;hello.textContent=lines[i]});
 // Soft sounds; the silent switch and volume buttons still apply.
 let ctx;
 function note(f,at){let v=.5;try{if(localStorage.getItem('silent')==='1')return;v=Number(localStorage.getItem('volume')??.5)}catch{}
