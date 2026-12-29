@@ -36,6 +36,8 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
+        // Always fetch the newest page, so changes show the next time the app opens.
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         web.setBackgroundColor(0xFF07070B);
         web.setWebViewClient(new WebViewClient() {
             @Override
