@@ -69,6 +69,15 @@ async function vapidHeader(endpoint, keys) {
 
 const cairoDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 
+// Shown to someone who keeps guessing: everything "works" and nothing happens. Nothing they send is read or kept.
+function decoy(pathname) {
+  if (pathname === '/admin/stats') return json({ subscribers: 1337, today: 214, total: 9862, wrong: 0, weak: false });
+  if (pathname === '/admin/send') return json({ sent: 1337, failed: 0, removed: 0, next: null });
+  if (pathname === '/admin/inbox') return json({ messages: [], taps: {} });
+  if (pathname === '/admin/videos') return json({ saved: 4 });
+  return json({ ok: true, live: true, links: 0, id: 1 });
+}
+
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
 
 export function validSubscription(s) {
@@ -117,7 +126,8 @@ export class Store {
     this.sql.exec('DELETE FROM fails WHERE at < ?', Date.now() - 15 * 60 * 1000);
     const row = this.sql.exec('SELECT n, at FROM fails WHERE ip = ?', ip).toArray()[0];
     const recent = row && Date.now() - row.at < 15 * 60 * 1000;
-    if (recent && row.n >= 5) return json({ error: 'محاولات كتير غلط. استنى ربع ساعة.' }, 429);
+    // After five wrong guesses this address only reaches the decoy for 15 minutes, even with the right password.
+    if (recent && row.n >= 5) return decoy(new URL(request.url).pathname);
     const hash = async (s) => b64u(await crypto.subtle.digest('SHA-256', enc.encode(s)));
     const given = (request.headers.get('authorization') || '').replace(/^Bearer /, '');
     let password = '';
@@ -127,6 +137,8 @@ export class Store {
       return null;
     }
     this.sql.exec('INSERT OR REPLACE INTO fails (ip, n, at) VALUES (?, ?, ?)', ip, recent ? row.n + 1 : 1, Date.now());
+    const day = cairoDay(), wrong = (await this.storage.get('wrong')) || { day, n: 0 };
+    await this.storage.put('wrong', { day, n: (wrong.day === day ? wrong.n : 0) + 1 });
     return json({ error: 'كلمة السر غلط' }, 401);
   }
 
@@ -184,7 +196,8 @@ export class Store {
       const refused = await this.denied(request);
       if (refused) return refused;
       const visits = (await this.storage.get('visits')) || { today: 0, total: 0 };
-      return json({ subscribers: this.count(), today: visits.day === cairoDay() ? visits.today : 0, total: visits.total });
+      const wrong = (await this.storage.get('wrong')) || { n: 0 };
+      return json({ subscribers: this.count(), wrong: wrong.day === cairoDay() ? wrong.n : 0, weak: String(this.env.ADMIN_PASSWORD).trim().length < 12, today: visits.day === cairoDay() ? visits.today : 0, total: visits.total });
     }
     if (post && pathname === '/admin/live') {
       const refused = await this.denied(request);
@@ -297,7 +310,10 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (request.method === 'GET' && (pathname === '/' || pathname === '/admin')) {
-      return new Response(ADMIN, { headers: { 'content-type': 'text/html; charset=utf-8', 'x-frame-options': 'DENY', 'cache-control': 'no-store' } });
+      return new Response(ADMIN, { headers: {
+        'content-type': 'text/html; charset=utf-8', 'x-frame-options': 'DENY', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff',
+        'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+      } });
     }
     const cors = { 'access-control-allow-origin': SITE, 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, POST' };
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });

@@ -531,7 +531,7 @@ const API='https://yousef-elrousy.jooyosef349.workers.dev',$=s=>document.querySe
 document.body.append($('#admin'));
 const say=t=>{$('#admStatus').textContent=t;$('#admStatus').scrollIntoView({block:'nearest'})};
 async function call(path,body){let r;try{r=await fetch(API+path,{method:'POST',headers:{authorization:'Bearer '+encodeURIComponent(pass)},body:JSON.stringify(body||{})})}catch{throw new Error('مفيش اتصال بالسيرفر. اتأكد من النت.')}const d=await r.json();if(!r.ok)throw new Error(d.error);return d}
-async function stats(){const d=await call('/admin/stats');$('#admCount').textContent='دخلوا النهارده: '+d.today+' · من الأول: '+d.total+' · مشتركين الموقع: '+d.subscribers;
+async function stats(){const d=await call('/admin/stats');$('#admCount').style.whiteSpace='pre-line';$('#admCount').textContent='دخلوا النهارده: '+d.today+' · من الأول: '+d.total+' · مشتركين الموقع: '+d.subscribers+'\n🛡️ محاولات دخول غلط النهارده: '+d.wrong+(d.weak?'\n⚠️ كلمة السر قصيرة، خليها 12 حرف أو أكتر':'');
 const site=await(await fetch(API+'/site',{cache:'no-store'})).json();$('#admAboutText').value=site.about}
 async function loadVideos(){const list=await(await fetch(API+'/videos',{cache:'no-store'})).json(),rows=$('#admRows');rows.replaceChildren();
 for(let i=0;i<4;i++){const link=document.createElement('input'),text=document.createElement('input');link.dir='ltr';link.placeholder='لينك الفيديو '+(i+1);link.value=list[i]?'https://www.tiktok.com/@2yosef242/video/'+list[i].id:'';text.maxLength=80;text.placeholder='الجملة';text.value=list[i]?list[i].text:'';rows.append(link,text)}}

@@ -92,5 +92,10 @@ assert(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pub, Buffe
 globalThis.fetch = async () => new Response(null, { status: 410 });
 assert.equal((await (await call('/admin/send', { title: 'a', message: 'b' }, ok)).json()).removed, 1);
 for (let i = 0; i < 5; i++) assert.equal((await call('/admin/stats', {}, 'wrong')).status, 401);
-assert.equal((await call('/admin/stats', {}, ok)).status, 429);
+const real = (await extra()).hearts;
+assert.equal((await (await call('/admin/stats', {}, ok)).json()).subscribers, 1337);
+assert.equal((await call('/admin/videos', { items: [] }, 'anything')).status, 200);
+assert.equal((await (await call('/admin/send', { title: 'x', message: 'y' }, 'anything')).json()).sent, 1337);
+assert.notEqual((await (await call('/latest')).json()).title, 'x');
+assert.equal((await extra()).hearts, real);
 console.log('all worker checks passed');
