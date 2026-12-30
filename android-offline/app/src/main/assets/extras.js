@@ -241,6 +241,8 @@
     icon('appCall', '📞', 'مكالمة', 'linear-gradient(135deg,#22c55e,#15803d)', phoneCall),
     icon('appQuiz', '🧠', 'تعرفني؟', 'linear-gradient(135deg,#6366f1,#312e81)', quiz));
 
+  if (store.get('owner') === '1') showFolder();
+
   // Which icons people actually tap (names only).
   apps.addEventListener('click', (e) => {
     const name = e.target.closest('.app')?.querySelector('small')?.textContent;
@@ -284,6 +286,36 @@
       });
     } catch {}
   }).observe($('#screen'), { childList: true });
+
+  // ---- the owner's folder: one icon per admin section, shown only where the owner has signed in ----
+  const mine = [['📥', 'الرسايل', '📥'], ['🔴', 'أنا لايف', '#admLive'], ['📣', 'ابعت إشعار', '#admSend'], ['⏳', 'ميعاد اللايف', '⏳'], ['🗓️', 'الجدول', '🗓️'],
+    ['🎬', 'فيديوهاتي', '#admVideos'], ['⭐', 'فيديو الأسبوع', '⭐'], ['🖼️', 'ستوري وصور', '🖼️'], ['📞', 'المكالمة', '📞'], ['🧠', 'الأسئلة', '🧠'], ['📊', 'التصويت', '📊'],
+    ['🪪', 'كارنيهي', '🪪'], ['✍️', 'جمل القفل', '✍️'], ['🔗', 'اللينكات', '🔗'], ['🌄', 'الخلفية', '#admBg'], ['👤', 'مين أنا', '#admAbout']];
+  let wanted = null;
+  // Leaves only the chosen section on the admin screen; with nothing chosen, everything shows.
+  function focusSection() {
+    const panel = $('#admPanel');
+    if (!panel) return;
+    const match = (n) => !wanted || (wanted[0] === '#' ? '#' + n.id === wanted : !!$('b', n)?.textContent.startsWith(wanted));
+    [...panel.children].filter((n) => n.id !== 'admMore').concat([...($('#admMore')?.children || [])]).forEach((n) => {
+      n.hidden = !(match(n) || (n.id === 'admCount' && wanted === '📥'));
+    });
+    const scroll = $('#admin .scroll');
+    if (scroll) scroll.scrollTop = 0;
+    if (wanted === '📥') $('#admMore button')?.click();
+  }
+  function ownerFolder() {
+    menu('بتاعي', mine.map(([glyph, name, key]) => [glyph, name, () => { wanted = key; close(); $('#appAdmin').click(); focusSection(); }]));
+  }
+  // Closing a section that was opened from the folder goes back to the folder.
+  new MutationObserver(() => { if ($('#admin').hidden && wanted) { wanted = null; focusSection(); ownerFolder(); } }).observe($('#admin'), { attributes: true, attributeFilter: ['hidden'] });
+  // Only tidies the home screen: every admin action is still checked against the password on the server.
+  function showFolder() {
+    if ($('#appMine')) return;
+    const admin = $('#appAdmin');
+    admin.before(icon('appMine', '🗂️', 'بتاعي', 'linear-gradient(135deg,#ff7a3a,#9a3412)', ownerFolder));
+    admin.style.display = 'none';
+  }
 
   // ---- admin controls (added after the password is accepted) ----
   addEventListener('admin-ready', () => {
@@ -380,6 +412,9 @@
       })),
       section('📊 تصويت جديد', question, ...options, save('انشر التصويت', async () => { await call('/admin/poll', { question: question.value, options: options.map((o) => o.value) }); say('اتحفظ ✅'); })));
     $('#admPanel').append(box);
+    store.set('owner', '1');
+    showFolder();
+    focusSection();
     api('/extras').then((d) => {
       sched.value = d.schedule; phrases.value = d.phrases.join('\n'); title.value = d.next?.title || '';
       weekly.value = d.weekly ? 'https://www.tiktok.com/@2yosef242/video/' + d.weekly : '';
