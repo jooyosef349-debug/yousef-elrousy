@@ -167,6 +167,7 @@ export class Store {
     }
     if (get && pathname === '/extras') return json(await extras.publicData(this));
     if (get && /^\/img\/\d+$/.test(pathname)) return (await extras.image(this, pathname.slice(5))) || json({ error: 'not found' }, 404);
+    if (get && pathname === '/call-audio') return (await extras.callAudio(this)) || json({ error: 'not found' }, 404);
     // A rough count: the page reports once a day per browser. No address or identity is stored.
     if (post && pathname === '/visit') {
       const day = cairoDay(), visits = (await this.storage.get('visits')) || { day, today: 0, total: 0 };
@@ -178,6 +179,7 @@ export class Store {
     // Pictures are large, so the password is checked before the body is read.
     if (post && pathname === '/admin/bg') return (await this.denied(request)) || this.saveBackground(await request.text());
     if (post && pathname === '/admin/pic') return (await this.denied(request)) || extras.addPicture(this, await request.text(), json);
+    if (post && pathname === '/admin/call') return (await this.denied(request)) || extras.saveCall(this, await request.text(), json);
     let body = {};
     if (post) try { body = JSON.parse((await request.text()).slice(0, 4000)) || {}; } catch {}
 

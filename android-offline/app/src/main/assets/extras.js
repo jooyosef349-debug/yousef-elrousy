@@ -130,6 +130,111 @@
   }
   const schedule = (back) => open('جدول اللايفات', back).append(card(data.schedule || 'لسه مفيش جدول.'));
 
+  // ---- incoming call: plays the message the owner recorded ----
+  function phoneCall() {
+    if (!data.call) return open('مكالمة', close).append(card('الروسي لسه مسجلش رسالته. ارجعله قريب 📞'));
+    close();
+    const audio = new Audio();
+    // Fetched while it rings, so that answering plays at once.
+    fetch(API + '/call-audio?v=' + data.call).then((r) => { if (!r.ok) throw 0; return r.blob(); }).then((b) => { audio.src = URL.createObjectURL(b); }).catch(() => { audio.src = API + '/call-audio?v=' + data.call; });
+    const state = el('p', { style: 'opacity:.75;margin:6px 0', textContent: 'بيتصل بيك…' });
+    const round = (glyph, label, color, onclick) => el('button', { type: 'button', style: 'border:0;background:none;color:#fff;font:700 14px system-ui', onclick },
+      el('span', { textContent: glyph, style: 'display:flex;width:72px;height:72px;margin:0 auto 6px;border-radius:50%;align-items:center;justify-content:center;font-size:32px;background:' + color }), label);
+    const end = () => { audio.pause(); close(); };
+    const answer = round('📞', 'رد', '#22c55e', () => {
+      clearInterval(timers[0]); answer.remove();
+      let s = 0;
+      timers = [setInterval(() => { s++; state.textContent = '0:' + String(s).padStart(2, '0'); }, 1000)];
+      state.textContent = '0:00';
+      audio.onended = () => { timers.forEach(clearInterval); state.textContent = 'المكالمة خلصت ❤️'; };
+      audio.play().catch(() => { timers.forEach(clearInterval); state.textContent = 'التسجيل مشتغلش، جرب تاني'; });
+    });
+    const screen = el('section', { className: 'ov', id: 'callScreen', style: 'align-items:center;justify-content:space-between;padding:60px 20px 50px;background:linear-gradient(#1f2937,#05050a)' },
+      el('div', { style: 'text-align:center' }, el('img', { src: 'about.jpg', alt: '', style: 'width:150px;height:150px;border-radius:50%;object-fit:cover' }),
+        el('h2', { style: 'margin:16px 0 0;font-size:30px', textContent: 'الروسي' }), state, el('small', { style: 'opacity:.5', textContent: 'رسالة صوتية مسجلة' })),
+      el('div', { style: 'display:flex;gap:80px;direction:ltr' }, round('✖', 'قفل', '#ef4444', end), answer));
+    // Leaving the screen any other way (the Android back button) also stops the sound.
+    screen.close = end;
+    document.body.append(screen);
+    new MutationObserver((_, o) => { if (!screen.isConnected) { audio.pause(); o.disconnect(); } }).observe(document.body, { childList: true });
+    timers = [setInterval(() => navigator.vibrate?.(400), 1400)];
+  }
+
+  // ---- fan card: drawn on the device, the name is not sent anywhere ----
+  function fanCard(score) {
+    const body = open('كارنيه المعجبين', close);
+    const name = el('input', { maxLength: 24, placeholder: 'اكتب اسمك', value: store.get('fanName') || '' }), out = el('div');
+    body.append(name, button('اعمل الكارنيه', () => {
+      const who = name.value.trim();
+      if (!who) return note(body, 'اكتب اسمك الأول');
+      store.set('fanName', who);
+      const photo = new Image();
+      photo.onload = () => draw(who, photo);
+      photo.onerror = () => draw(who, null);
+      photo.src = 'about.jpg';
+    }), out);
+    function draw(who, photo) {
+      const c = el('canvas', { width: 1080, height: 1350 }), g = c.getContext('2d');
+      const bg = g.createLinearGradient(0, 0, 1080, 1350);
+      bg.addColorStop(0, '#2a0f0a'); bg.addColorStop(1, '#0a0708');
+      g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+      g.strokeStyle = '#ff7a3a'; g.lineWidth = 14; g.strokeRect(40, 40, 1000, 1270);
+      g.textAlign = 'center'; g.direction = 'rtl';
+      const text = (t, y, size, color, weight = 800) => { g.direction = /^[A-Z@]/.test(t) ? 'ltr' : 'rtl'; g.fillStyle = color; g.font = weight + ' ' + size + 'px system-ui, sans-serif'; g.fillText(t, 540, y, 920); };
+      text('YOUSEF ELROUSY', 150, 68, '#fff', 900);
+      text('THE RUSSIAN IS HERE.', 215, 40, '#ff7a3a');
+      if (photo) {
+        g.save(); g.beginPath(); g.arc(540, 560, 270, 0, 7); g.clip();
+        const side = Math.min(photo.width, photo.height);
+        g.drawImage(photo, (photo.width - side) / 2, Math.max(0, (photo.height - side) / 4), side, side, 270, 290, 540, 540);
+        g.restore(); g.beginPath(); g.arc(540, 560, 276, 0, 7); g.stroke();
+      }
+      text('كارنيه معجب', 940, 52, '#ffb08a');
+      text(who, 1050, 92, '#fff', 900);
+      if (typeof score === 'number') text('بيعرف الروسي بنسبة ' + score + '%', 1140, 46, '#ff7a3a');
+      text('@2yosef242', 1250, 46, '#fff');
+      let url = '';
+      try { url = c.toDataURL('image/png'); } catch {}
+      const extra = [];
+      if (url && navigator.canShare) {
+        c.toBlob((blob) => {
+          const file = new File([blob], 'russian-card.png', { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) out.append(button('شارك الكارنيه', () => navigator.share({ files: [file] }).catch(() => {})));
+        });
+      }
+      if (url && location.protocol === 'https:' && !/; wv\)/.test(navigator.userAgent)) extra.push(el('a', { className: 'btnx grey', textContent: 'نزّل الصورة', href: url, download: 'russian-card.png' }));
+      out.replaceChildren(url ? el('img', { src: url, alt: 'كارنيه ' + who, style: 'width:100%' }) : c, ...extra, card('خد سكرين شوت وحطه ستوري 📸'));
+      out.scrollIntoView({ block: 'start' });
+    }
+  }
+
+  // ---- how well do you know him: the questions come from the admin ----
+  function quiz() {
+    const body = open('تعرف الروسي قد إيه؟', close), list = data.quiz || [];
+    if (!list.length) return body.append(card('الأسئلة لسه متكتبتش. ارجعلها قريب 🧠'));
+    let i = 0, right = 0;
+    const next = () => {
+      if (i === list.length) {
+        const percent = Math.round((right * 100) / list.length);
+        body.replaceChildren(el('p', { style: 'font-size:52px;font-weight:900;text-align:center', textContent: percent + '%' }),
+          card('جاوبت ' + right + ' من ' + list.length + (percent === 100 ? '. إنت عارفه كويس أوي 🔥' : percent >= 50 ? '. مش بطال 😎' : '. محتاج تتابع أكتر 😂')),
+          button('اعمل كارنيه بالنتيجة', () => fanCard(percent)), button('العب تاني', quiz, 'btnx grey'));
+        return;
+      }
+      const x = list[i], options = [x.right, ...x.wrong].map((t) => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
+      let done = false;
+      const buttons = options.map((o) => button(o, () => {
+        if (done) return;
+        done = true;
+        if (o === x.right) right++;
+        buttons.forEach((b) => { if (b.textContent === x.right) b.style.background = '#16a34a'; else if (b.textContent === o) b.style.background = '#dc2626'; });
+        timers = [setTimeout(() => { i++; next(); }, 900)];
+      }, 'btnx grey'));
+      body.replaceChildren(el('small', { textContent: 'سؤال ' + (i + 1) + ' من ' + list.length }), card(x.q), ...buttons);
+    };
+    next();
+  }
+
   // ---- home icons ----
   const apps = $('.apps');
   const icon = (id, glyph, label, colorsCss, onclick) => el('button', { type: 'button', className: 'app', id, onclick },
@@ -140,7 +245,10 @@
       ['🔥', 'اقترح تحدي', (b) => sendBox('اقترح تحدي', 'challenge', 'التحدي اللي عاوزه', b)],
       ['📊', 'التصويت', poll], ['💌', 'رسالة للروسي', guestbook], ['❤️', 'قلوب', hearts], ['🎮', 'امسك الروسي', game]])),
     icon('appMedia', '🎬', 'المحتوى', 'linear-gradient(135deg,#0ea5e9,#1e3a8a)', () => menu('المحتوى', [
-      ['⭕', 'ستوري', story], ['🖼️', 'الصور', gallery], ['⭐', 'فيديو الأسبوع', weekly], ['⏳', 'اللايف الجاي', nextLive], ['🗓️', 'جدول اللايفات', schedule]])));
+      ['⭕', 'ستوري', story], ['🖼️', 'الصور', gallery], ['⭐', 'فيديو الأسبوع', weekly], ['⏳', 'اللايف الجاي', nextLive], ['🗓️', 'جدول اللايفات', schedule]])),
+    icon('appCall', '📞', 'مكالمة', 'linear-gradient(135deg,#22c55e,#15803d)', phoneCall),
+    icon('appCard', '🪪', 'كارنيه', 'linear-gradient(135deg,#f59e0b,#b45309)', () => fanCard()),
+    icon('appQuiz', '🧠', 'تعرفني؟', 'linear-gradient(135deg,#6366f1,#312e81)', quiz));
 
   // Which icons people actually tap (names only).
   apps.addEventListener('click', (e) => {
@@ -244,6 +352,10 @@
     };
     const title = input('اسم اللايف'), sched = area('جدول اللايفات، كل يوم في سطر'), phrases = area('جملك إنت، كل جملة في سطر'), weekly = input('لينك فيديو الأسبوع');
     const links = [0, 1, 2, 3].map(() => [input('اسم المنصة (Instagram)'), input('https://...', 'url')]);
+    const quizFields = [1, 2, 3, 4, 5].map((n) => [input('سؤال ' + n), input('الإجابة الصح'), input('إجابة غلط'), input('إجابة غلط تانية')]);
+    const voice = input('', 'file');
+    voice.accept = 'audio/*';
+    const asData = (f) => new Promise((done, fail) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.onerror = () => fail(new Error('مقدرتش أقرا الملف')); r.readAsDataURL(f); });
     const question = input('سؤال التصويت'), options = [0, 1, 2, 3].map((i) => input('اختيار ' + (i + 1)));
     box.append(
       section('📥 رسايل الجمهور والإحصائيات', button('حدّث', run(loadInbox), 'btn'), inbox),
@@ -258,6 +370,21 @@
       section('✍️ جمل شاشة القفل', phrases, save('حفظ الجمل', async () => { await call('/admin/info', { phrases: phrases.value.split('\n') }); say('اتحفظت ✅'); })),
       section('⭐ فيديو الأسبوع', weekly, save('حفظ الفيديو', async () => { await call('/admin/info', { weekly: weekly.value }); say('اتحفظ ✅'); })),
       section('🔗 منصات جديدة', ...links.flat(), save('حفظ اللينكات', async () => { const d = await call('/admin/info', { links: links.map(([n, u]) => ({ name: n.value, url: u.value })) }); say('ظهر ' + d.links + ' لينك ✅'); })),
+      section('📞 رسالة المكالمة', el('small', { textContent: 'سجّل بصوتك من مسجل الصوت في الموبايل (لحد دقيقة تقريباً) واختار الملف' }), voice,
+        save('ارفع التسجيل', async () => {
+          const f = voice.files[0];
+          if (!f) throw new Error('اختار التسجيل الأول');
+          if (f.size > 1300000) throw new Error('التسجيل كبير، خليه أقصر');
+          say('بنرفع...');
+          // Some recorders report no type or an odd one; the file is still sound.
+          const raw = await asData(f), type = /^(audio\/[\w.+-]{1,20}|video\/(mp4|3gpp|webm))$/.test(f.type) ? f.type : 'audio/mp4';
+          await call('/admin/call', { audio: 'data:' + type + ';base64,' + raw.slice(raw.indexOf(',') + 1) }); voice.value = ''; say('اترفع ✅ جربه من أيقونة مكالمة');
+        }),
+        button('امسح التسجيل', run(async () => { await call('/admin/call', { remove: true }); say('اتمسح ✅'); }), 'btn')),
+      section('🧠 أسئلة تعرف الروسي', ...quizFields.flat(), save('حفظ الأسئلة', async () => {
+        const d = await call('/admin/info', { quiz: quizFields.map(([q, right, a, b]) => ({ q: q.value, right: right.value, wrong: [a.value, b.value] })) });
+        say('اتحفظ ' + d.quiz + ' سؤال ✅');
+      })),
       section('📊 تصويت جديد', question, ...options, save('انشر التصويت', async () => { await call('/admin/poll', { question: question.value, options: options.map((o) => o.value) }); say('اتحفظ ✅'); })));
     $('#admPanel').append(box);
     api('/extras').then((d) => {
@@ -268,6 +395,7 @@
         day.set(Math.round((new Date(at).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5));
         hour.set(at.getHours() % 12 || 12); half.set(at.getHours() < 12 ? 'am' : 'pm'); minute.set(at.getMinutes());
       }
+      (d.quiz || []).forEach((x, i) => { [x.q, x.right, ...x.wrong].forEach((v, k) => { if (quizFields[i]?.[k]) quizFields[i][k].value = v; }); });
       d.links.forEach((l, i) => { links[i][0].value = l.name; links[i][1].value = l.url; });
       if (d.poll) { question.value = d.poll.question; d.poll.options.forEach((o, i) => { options[i].value = o; }); }
     }).catch(() => {});

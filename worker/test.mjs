@@ -89,6 +89,18 @@ const [h, p, s] = token.split('.');
 const pub = await crypto.subtle.importKey('raw', Buffer.from(k, 'base64url'), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
 assert(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pub, Buffer.from(s, 'base64url'), Buffer.from(h + '.' + p)));
 
+const voice = 'data:audio/mp4;base64,' + Buffer.alloc(50, 7).toString('base64');
+assert.equal((await call('/call-audio')).status, 404);
+assert.equal((await call('/admin/call', { audio: voice }, 'nope')).status, 401);
+assert.equal((await call('/admin/call', { audio: 'data:text/html;base64,AAAA' }, ok)).status, 400);
+assert.equal((await call('/admin/call', { audio: voice }, ok)).status, 200);
+assert((await extra()).call > 0);
+assert.equal((await call('/call-audio')).headers.get('content-type'), 'audio/mp4');
+assert.equal((await (await call('/admin/info', { quiz: [{ q: 'س', right: 'أ', wrong: ['ب', ''] }, { q: '', right: 'x', wrong: ['y'] }] }, ok)).json()).quiz, 1);
+assert.deepEqual((await extra()).quiz, [{ q: 'س', right: 'أ', wrong: ['ب'] }]);
+assert.equal((await call('/admin/call', { remove: true }, ok)).status, 200);
+assert.equal((await extra()).call, 0);
+
 globalThis.fetch = async () => new Response(null, { status: 410 });
 assert.equal((await (await call('/admin/send', { title: 'a', message: 'b' }, ok)).json()).removed, 1);
 for (let i = 0; i < 5; i++) assert.equal((await call('/admin/stats', {}, 'wrong')).status, 401);

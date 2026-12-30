@@ -17,6 +17,8 @@ export async function publicData(store) {
     next: info.next || null, schedule: info.schedule || '', weekly: info.weekly || '', links: info.links || [], phrases: info.phrases || [],
     poll: poll && { id: poll.id, question: poll.question, options: poll.options, counts: poll.counts },
     hearts: await get('hearts', 0),
+    quiz: info.quiz || [],
+    call: await get('callVersion', 0),
     stories: store.sql.exec('SELECT id FROM pics WHERE kind = ? AND at > ? ORDER BY id', 'story', Date.now() - DAY).toArray().map((r) => r.id),
     gallery: store.sql.exec('SELECT id FROM pics WHERE kind = ? ORDER BY id DESC', 'gallery').toArray().map((r) => r.id),
   };
@@ -86,8 +88,9 @@ export async function admin(store, path, body, json) {
     }
     if ('links' in body) info.links = (Array.isArray(body.links) ? body.links : []).map((l) => ({ name: clip(l?.name, 14), url: clip(l?.url, 500) })).filter((l) => l.name && https(l.url)).slice(0, 4);
     if ('weekly' in body) info.weekly = body.weekly || '';
+    if ('quiz' in body) info.quiz = (Array.isArray(body.quiz) ? body.quiz : []).map((x) => ({ q: clip(x?.q, 100), right: clip(x?.right, 50), wrong: (Array.isArray(x?.wrong) ? x.wrong : []).map((w) => clip(w, 50)).filter(Boolean).slice(0, 2) })).filter((x) => x.q && x.right && x.wrong.length).slice(0, 5);
     await storage.put('info', info);
-    return json({ ok: true, links: (info.links || []).length });
+    return json({ ok: true, links: (info.links || []).length, quiz: (info.quiz || []).length });
   }
   if (path === '/admin/poll') {
     const question = clip(body.question, 120), options = (Array.isArray(body.options) ? body.options : []).map((o) => clip(o, 50)).filter(Boolean).slice(0, 4);
@@ -121,4 +124,25 @@ export async function addPicture(store, text, json) {
   const { id } = sql.exec('SELECT MAX(id) AS id FROM pics').one();
   await storage.put('pic:' + id, Uint8Array.from(atob(found[1]), (c) => c.charCodeAt(0)));
   return json({ ok: true, id });
+}
+
+// The recorded voice message behind the "incoming call" screen.
+export async function callAudio(store) {
+  const audio = await store.storage.get('callAudio');
+  return audio ? new Response(audio.bytes, { headers: { 'content-type': audio.type, 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff' } }) : null;
+}
+
+export async function saveCall(store, text, json) {
+  let body = {};
+  try { body = JSON.parse(text); } catch {}
+  if (body.remove) {
+    await store.storage.delete('callAudio');
+    await store.storage.delete('callVersion');
+    return json({ ok: true });
+  }
+  const found = String(body.audio || '').match(/^data:((?:audio\/[\w.+-]{1,20})|video\/(?:mp4|3gpp|webm));base64,([A-Za-z0-9+/=]+)$/);
+  if (!found || body.audio.length > 1800000) return json({ error: 'الملف كبير أو مش تسجيل صوت (أقصى حاجة حوالي دقيقة)' }, 400);
+  await store.storage.put('callAudio', { type: found[1], bytes: Uint8Array.from(atob(found[2]), (c) => c.charCodeAt(0)) });
+  await store.storage.put('callVersion', Date.now());
+  return json({ ok: true });
 }
