@@ -160,54 +160,6 @@
     timers = [setInterval(() => navigator.vibrate?.(400), 1400)];
   }
 
-  // ---- fan card: drawn on the device, the name is not sent anywhere ----
-  function fanCard(score) {
-    const body = open('كارنيه المعجبين', close);
-    const name = el('input', { maxLength: 24, placeholder: 'اكتب اسمك', value: store.get('fanName') || '' }), out = el('div');
-    body.append(name, button('اعمل الكارنيه', () => {
-      const who = name.value.trim();
-      if (!who) return note(body, 'اكتب اسمك الأول');
-      store.set('fanName', who);
-      const photo = new Image();
-      photo.onload = () => draw(who, photo);
-      photo.onerror = () => draw(who, null);
-      photo.src = 'about.jpg';
-    }), out);
-    function draw(who, photo) {
-      const c = el('canvas', { width: 1080, height: 1350 }), g = c.getContext('2d');
-      const bg = g.createLinearGradient(0, 0, 1080, 1350);
-      bg.addColorStop(0, '#2a0f0a'); bg.addColorStop(1, '#0a0708');
-      g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
-      g.strokeStyle = '#ff7a3a'; g.lineWidth = 14; g.strokeRect(40, 40, 1000, 1270);
-      g.textAlign = 'center'; g.direction = 'rtl';
-      const text = (t, y, size, color, weight = 800) => { g.direction = /^[A-Z@]/.test(t) ? 'ltr' : 'rtl'; g.fillStyle = color; g.font = weight + ' ' + size + 'px system-ui, sans-serif'; g.fillText(t, 540, y, 920); };
-      text('YOUSEF ELROUSY', 150, 68, '#fff', 900);
-      text('THE RUSSIAN IS HERE.', 215, 40, '#ff7a3a');
-      if (photo) {
-        g.save(); g.beginPath(); g.arc(540, 560, 270, 0, 7); g.clip();
-        const side = Math.min(photo.width, photo.height);
-        g.drawImage(photo, (photo.width - side) / 2, Math.max(0, (photo.height - side) / 4), side, side, 270, 290, 540, 540);
-        g.restore(); g.beginPath(); g.arc(540, 560, 276, 0, 7); g.stroke();
-      }
-      text('كارنيه معجب', 940, 52, '#ffb08a');
-      text(who, 1050, 92, '#fff', 900);
-      if (typeof score === 'number') text('بيعرف الروسي بنسبة ' + score + '%', 1140, 46, '#ff7a3a');
-      text('@2yosef242', 1250, 46, '#fff');
-      let url = '';
-      try { url = c.toDataURL('image/png'); } catch {}
-      const extra = [];
-      if (url && navigator.canShare) {
-        c.toBlob((blob) => {
-          const file = new File([blob], 'russian-card.png', { type: 'image/png' });
-          if (navigator.canShare({ files: [file] })) out.append(button('شارك الكارنيه', () => navigator.share({ files: [file] }).catch(() => {})));
-        });
-      }
-      if (url && location.protocol === 'https:' && !/; wv\)/.test(navigator.userAgent)) extra.push(el('a', { className: 'btnx grey', textContent: 'نزّل الصورة', href: url, download: 'russian-card.png' }));
-      out.replaceChildren(url ? el('img', { src: url, alt: 'كارنيه ' + who, style: 'width:100%' }) : c, ...extra, card('خد سكرين شوت وحطه ستوري 📸'));
-      out.scrollIntoView({ block: 'start' });
-    }
-  }
-
   // ---- how well do you know him: the questions come from the admin ----
   function quiz() {
     const body = open('تعرف الروسي قد إيه؟', close), list = data.quiz || [];
@@ -218,7 +170,7 @@
         const percent = Math.round((right * 100) / list.length);
         body.replaceChildren(el('p', { style: 'font-size:52px;font-weight:900;text-align:center', textContent: percent + '%' }),
           card('جاوبت ' + right + ' من ' + list.length + (percent === 100 ? '. إنت عارفه كويس أوي 🔥' : percent >= 50 ? '. مش بطال 😎' : '. محتاج تتابع أكتر 😂')),
-          button('اعمل كارنيه بالنتيجة', () => fanCard(percent)), button('العب تاني', quiz, 'btnx grey'));
+          button('العب تاني', quiz, 'btnx grey'));
         return;
       }
       const x = list[i], options = [x.right, ...x.wrong].map((t) => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
@@ -235,6 +187,46 @@
     next();
   }
 
+  // ---- the owner's own card: only reachable from the admin panel ----
+  function ownerCard(out) {
+    function draw(who, photo) {
+      const c = el('canvas', { width: 1080, height: 1350 }), g = c.getContext('2d');
+      const bg = g.createLinearGradient(0, 0, 1080, 1350);
+      bg.addColorStop(0, '#2a0f0a'); bg.addColorStop(1, '#0a0708');
+      g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+      g.strokeStyle = '#ff7a3a'; g.lineWidth = 14; g.strokeRect(40, 40, 1000, 1270);
+      g.textAlign = 'center'; g.direction = 'rtl';
+      const text = (t, y, size, color, weight = 800) => { g.direction = /^[A-Z@]/.test(t) ? 'ltr' : 'rtl'; g.fillStyle = color; g.font = weight + ' ' + size + 'px system-ui, sans-serif'; g.fillText(t, 540, y, 920); };
+      text('YOUSEF ELROUSY', 150, 68, '#fff', 900);
+      text('THE RUSSIAN IS HERE.', 215, 40, '#ff7a3a');
+      if (photo) {
+        g.save(); g.beginPath(); g.arc(540, 560, 270, 0, 7); g.clip();
+        const side = Math.min(photo.width, photo.height);
+        g.drawImage(photo, (photo.width - side) / 2, Math.max(0, (photo.height - side) / 4), side, side, 270, 290, 540, 540);
+        g.restore(); g.beginPath(); g.arc(540, 560, 276, 0, 7); g.stroke();
+      }
+      text('الكارنيه الرسمي', 940, 52, '#ffb08a');
+      text(who, 1050, 92, '#fff', 900);
+      text('@2yosef242', 1250, 46, '#fff');
+      let url = '';
+      try { url = c.toDataURL('image/png'); } catch {}
+      const extra = [];
+      if (url && navigator.canShare) {
+        c.toBlob((blob) => {
+          const file = new File([blob], 'russian-card.png', { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) out.append(button('شارك الكارنيه', () => navigator.share({ files: [file] }).catch(() => {})));
+        });
+      }
+      if (url && location.protocol === 'https:' && !/; wv\)/.test(navigator.userAgent)) extra.push(el('a', { className: 'btnx grey', textContent: 'نزّل الصورة', href: url, download: 'russian-card.png' }));
+      out.replaceChildren(url ? el('img', { src: url, alt: 'كارنيه ' + who, style: 'width:100%' }) : c, ...extra, card('خد سكرين شوت وحطه ستوري 📸'));
+      out.scrollIntoView({ block: 'nearest' });
+    }
+    const photo = new Image();
+    photo.onload = () => draw('الروسي', photo);
+    photo.onerror = () => draw('الروسي', null);
+    photo.src = 'about.jpg';
+  }
+
   // ---- home icons ----
   const apps = $('.apps');
   const icon = (id, glyph, label, colorsCss, onclick) => el('button', { type: 'button', className: 'app', id, onclick },
@@ -247,7 +239,6 @@
     icon('appMedia', '🎬', 'المحتوى', 'linear-gradient(135deg,#0ea5e9,#1e3a8a)', () => menu('المحتوى', [
       ['⭕', 'ستوري', story], ['🖼️', 'الصور', gallery], ['⭐', 'فيديو الأسبوع', weekly], ['⏳', 'اللايف الجاي', nextLive], ['🗓️', 'جدول اللايفات', schedule]])),
     icon('appCall', '📞', 'مكالمة', 'linear-gradient(135deg,#22c55e,#15803d)', phoneCall),
-    icon('appCard', '🪪', 'كارنيه', 'linear-gradient(135deg,#f59e0b,#b45309)', () => fanCard()),
     icon('appQuiz', '🧠', 'تعرفني؟', 'linear-gradient(135deg,#6366f1,#312e81)', quiz));
 
   // Which icons people actually tap (names only).
@@ -357,7 +348,9 @@
     voice.accept = 'audio/*';
     const asData = (f) => new Promise((done, fail) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.onerror = () => fail(new Error('مقدرتش أقرا الملف')); r.readAsDataURL(f); });
     const question = input('سؤال التصويت'), options = [0, 1, 2, 3].map((i) => input('اختيار ' + (i + 1)));
+    const myCard = el('div');
     box.append(
+      section('🪪 كارنيهي', button('اعرض الكارنيه', () => ownerCard(myCard), 'btn primary'), myCard),
       section('📥 رسايل الجمهور والإحصائيات', button('حدّث', run(loadInbox), 'btn'), inbox),
       section('🖼️ ستوري وصور', kind, file, save('ارفع الصورة', async () => {
         if (!file.files[0]) throw new Error('اختار صورة الأول');
