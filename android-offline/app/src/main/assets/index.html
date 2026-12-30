@@ -506,9 +506,8 @@ card.querySelector('#ayahText').textContent=q.v[i][n];
 card.querySelector('#ayahRef').textContent='سورة '+q.names[i]+' - آية '+(n+1).toLocaleString('ar-EG')+'';
 card.hidden=false;card.classList.remove('out');
 }
-const s=document.createElement('script');s.src='quran.js';
+const s=document.createElement('script');setTimeout(()=>document.head.append(s),2500);s.src='quran.js';
 s.onload=()=>{const q=window.QURAN,pool=[];q.v.forEach((sura,i)=>sura.forEach((t,n)=>{if(t.length<=220)pool.push([i,n])}));next(q,pool);lock.addEventListener('click',e=>{if(!e.target.closest('button,a'))next(q,pool)})};
-document.head.append(s);
 })();
 </script>
 <style>.apps{display:grid!important;grid-template-columns:repeat(4,70px);justify-content:center;row-gap:18px}#home .app:nth-child(5){animation-delay:.28s}#home .app:nth-child(n+7){animation-delay:.4s}</style>
@@ -595,4 +594,5 @@ check();addEventListener('site-changed',check);document.addEventListener('visibi
 })();
 </script>
 <script src="extras.js"></script>
+<style>html,body{overscroll-behavior:none}#admin .scroll,.ov .body,.view .scroll,#dmBubble,#ayahCard{overscroll-behavior:contain}</style>
 </body></html>

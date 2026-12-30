@@ -36,8 +36,6 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        // Always fetch the newest page, so changes show the next time the app opens.
-        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         web.setBackgroundColor(0xFF07070B);
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -92,7 +90,6 @@ public class MainActivity extends Activity {
             }
         });
         // The live page, so changes arrive by themselves; the bundled copy is used offline.
-        loadedAt = SystemClock.elapsedRealtime();
         web.loadUrl(LIVE);
         setContentView(web);
     }
@@ -146,15 +143,23 @@ public class MainActivity extends Activity {
         checkMessages();
     }
 
+    @Override
+    protected void onStop() {
+        super.onStop();
+        leftAt = SystemClock.elapsedRealtime();
+    }
+
     // Runs when coming back from the settings screen.
     @Override
     protected void onResume() {
         super.onResume();
-        // Android keeps the app in memory, so coming back after a while fetches the page again.
-        if (web != null && SystemClock.elapsedRealtime() - loadedAt > 10 * 60 * 1000) {
-            loadedAt = SystemClock.elapsedRealtime();
-            web.loadUrl(LIVE);
+        // Android keeps the app in memory: reload only after a long absence, and never under an open admin screen.
+        if (web != null && leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > 30 * 60 * 1000) {
+            web.evaluateJavascript("!!document.querySelector('#admin:not([hidden])')", open -> {
+                if (!"true".equals(open)) web.loadUrl(LIVE);
+            });
         }
+        leftAt = 0;
         showState();
         checkMessages();
     }
