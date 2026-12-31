@@ -16,7 +16,7 @@
 .btnx{display:block;width:100%;box-sizing:border-box;border:0;border-radius:14px;padding:13px;margin:6px 0;font:700 16px system-ui,sans-serif;background:var(--accent,#fe2c55);color:#fff;text-align:center;text-decoration:none}
 .btnx.grey{background:#2b2b36}
 .cardx{background:#17171f;border-radius:16px;padding:14px;margin:10px 0;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
-.menu{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.menu button{border:0;border-radius:18px;background:#1c1c27;color:#fff;padding:20px 8px;font:700 15px system-ui,sans-serif}.menu b{display:block;font-size:32px;margin-bottom:6px}
+.menu{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}#admFiles{grid-template-columns:repeat(3,1fr);margin-bottom:16px}#admFiles[hidden]{display:none}.menu button{border:0;border-radius:18px;background:#1c1c27;color:#fff;padding:20px 8px;font:700 15px system-ui,sans-serif}.menu b{display:block;font-size:32px;margin-bottom:6px}
 .ov img,.ov canvas{max-width:100%;border-radius:14px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.grid3 img{width:100%;height:120px;object-fit:cover}
 #game{position:relative;height:60vh;background:#111118;border-radius:18px;overflow:hidden;touch-action:none}#game img{position:absolute;width:70px;height:92px;object-fit:cover}
 #island.live{width:150px;background:#c4121f;color:#fff;font-weight:800}` }));
@@ -241,8 +241,6 @@
     icon('appCall', '📞', 'مكالمة', 'linear-gradient(135deg,#22c55e,#15803d)', phoneCall),
     icon('appQuiz', '🧠', 'تعرفني؟', 'linear-gradient(135deg,#6366f1,#312e81)', quiz));
 
-  if (store.get('owner') === '1') showFolder();
-
   // Which icons people actually tap (names only).
   apps.addEventListener('click', (e) => {
     const name = e.target.closest('.app')?.querySelector('small')?.textContent;
@@ -287,35 +285,37 @@
     } catch {}
   }).observe($('#screen'), { childList: true });
 
-  // ---- the owner's folder: one icon per admin section, shown only where the owner has signed in ----
+  // ---- inside the admin: a grid of files, one for each section ----
   const mine = [['📥', 'الرسايل', '📥'], ['🔴', 'أنا لايف', '#admLive'], ['📣', 'ابعت إشعار', '#admSend'], ['⏳', 'ميعاد اللايف', '⏳'], ['🗓️', 'الجدول', '🗓️'],
     ['🎬', 'فيديوهاتي', '#admVideos'], ['⭐', 'فيديو الأسبوع', '⭐'], ['🖼️', 'ستوري وصور', '🖼️'], ['📞', 'المكالمة', '📞'], ['🧠', 'الأسئلة', '🧠'], ['📊', 'التصويت', '📊'],
     ['🪪', 'كارنيهي', '🪪'], ['✍️', 'جمل القفل', '✍️'], ['🔗', 'اللينكات', '🔗'], ['🌄', 'الخلفية', '#admBg'], ['👤', 'مين أنا', '#admAbout']];
   let wanted = null;
-  // Leaves only the chosen section on the admin screen; with nothing chosen, everything shows.
-  function focusSection() {
-    const panel = $('#admPanel');
-    if (!panel) return;
-    const match = (n) => !wanted || (wanted[0] === '#' ? '#' + n.id === wanted : !!$('b', n)?.textContent.startsWith(wanted));
-    [...panel.children].filter((n) => n.id !== 'admMore').concat([...($('#admMore')?.children || [])]).forEach((n) => {
-      n.hidden = !(match(n) || (n.id === 'admCount' && wanted === '📥'));
+  // Shows either the files, or the one section whose file was opened.
+  function showFiles() {
+    const panel = $('#admPanel'), files = $('#admFiles');
+    if (!panel || !files) return;
+    const match = (n) => !!wanted && (wanted[0] === '#' ? '#' + n.id === wanted : !!$('b', n)?.textContent.startsWith(wanted));
+    files.hidden = !!wanted;
+    [...panel.children].filter((n) => n !== files && n.id !== 'admMore').concat([...($('#admMore')?.children || [])]).forEach((n) => {
+      n.hidden = n.id === 'admCount' ? !!wanted : !match(n);
     });
-    const scroll = $('#admin .scroll');
-    if (scroll) scroll.scrollTop = 0;
+    $('#admStatus').textContent = '';
+    $('#admin .scroll').scrollTop = 0;
     if (wanted === '📥') $('#admMore button')?.click();
   }
-  function ownerFolder() {
-    menu('بتاعي', mine.map(([glyph, name, key]) => [glyph, name, () => { wanted = key; close(); $('#appAdmin').click(); focusSection(); }]));
+  function addFiles() {
+    $('#admCount').after(el('div', { id: 'admFiles', className: 'menu' }, ...mine.map(([glyph, name, key]) =>
+      el('button', { type: 'button', onclick: () => { wanted = key; showFiles(); } }, el('b', { textContent: glyph }), name))));
+    showFiles();
   }
-  // Closing a section that was opened from the folder goes back to the folder.
-  new MutationObserver(() => { if ($('#admin').hidden && wanted) { wanted = null; focusSection(); ownerFolder(); } }).observe($('#admin'), { attributes: true, attributeFilter: ['hidden'] });
-  // Only tidies the home screen: every admin action is still checked against the password on the server.
-  function showFolder() {
-    if ($('#appMine')) return;
-    const admin = $('#appAdmin');
-    admin.before(icon('appMine', '🗂️', 'بتاعي', 'linear-gradient(135deg,#ff7a3a,#9a3412)', ownerFolder));
-    admin.style.display = 'none';
-  }
+  // Back goes from a section to the files, and from the files out to the phone.
+  // Caught before the page's own handler, which is attached later and would leave the admin.
+  $('#admin .back').addEventListener('click', (e) => {
+    if (!wanted) return;
+    e.stopImmediatePropagation();
+    wanted = null;
+    showFiles();
+  }, true);
 
   // ---- admin controls (added after the password is accepted) ----
   addEventListener('admin-ready', () => {
@@ -412,9 +412,7 @@
       })),
       section('📊 تصويت جديد', question, ...options, save('انشر التصويت', async () => { await call('/admin/poll', { question: question.value, options: options.map((o) => o.value) }); say('اتحفظ ✅'); })));
     $('#admPanel').append(box);
-    store.set('owner', '1');
-    showFolder();
-    focusSection();
+    addFiles();
     api('/extras').then((d) => {
       sched.value = d.schedule; phrases.value = d.phrases.join('\n'); title.value = d.next?.title || '';
       weekly.value = d.weekly ? 'https://www.tiktok.com/@2yosef242/video/' + d.weekly : '';
