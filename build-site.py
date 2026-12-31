@@ -41,3 +41,10 @@ if os.path.exists('api.json'):
     shutil.copy('site/manifest.json', '_site/manifest.json')
 shutil.copy('android-offline/app/src/main/assets/about.jpg', '_site/about.jpg')
 shutil.copy('android-offline/app/src/main/assets/extras.js', '_site/extras.js')
+
+# A changed script gets a new address, so a phone never keeps running the old one.
+import hashlib
+tag = hashlib.sha1(open('_site/extras.js', 'rb').read()).hexdigest()[:8]
+for name in ('_site/index.html', '_site/app.html'):
+    page = open(name, encoding='utf-8').read().replace('src="extras.js"', 'src="extras.js?v=%s"' % tag)
+    open(name, 'w', encoding='utf-8').write(page)

@@ -595,4 +595,27 @@ check();addEventListener('site-changed',check);document.addEventListener('visibi
 </script>
 <script src="extras.js"></script>
 <style>html,body{overscroll-behavior:none}#admin .scroll,.ov .body,.view .scroll,#dmBubble,#ayahCard{overscroll-behavior:contain}</style>
+<style id="fullPhone">
+/* On a real phone the screen is the whole display: no drawn frame and no title above it. */
+html.full body{padding:0!important}
+html.full header,html.full .hw{display:none!important}
+html.full #phone{width:390px!important;padding:0!important;border-radius:0!important;background:#000!important;box-shadow:none!important}
+html.full #screen{width:390px!important;border-radius:0!important}
+</style>
+<script>
+(()=>{const root=document.documentElement,phone=document.querySelector('#phone'),screen=document.querySelector('#screen');
+let width=0,height=0;
+function fill(){
+  if(innerWidth>600){root.classList.remove('full');phone.style.height=screen.style.height='';width=0;return}
+  root.classList.add('full');
+  // The keyboard only takes height away: keep the screen as it was, so nothing jumps while typing.
+  if(innerWidth!==width||innerHeight>height){width=innerWidth;height=innerHeight}
+  const k=width/390,tall=Math.max(640,Math.round(height/k));
+  phone.style.height=screen.style.height=tall+'px';
+  phone.style.transform=`translate(-50%,-50%) scale(${Math.min(k,height/tall)})`;
+  phone.style.top=height/2+'px';
+}
+const later=()=>setTimeout(fill,30);
+addEventListener('resize',later);addEventListener('load',later);later();})();
+</script>
 </body></html>
