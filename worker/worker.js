@@ -180,9 +180,11 @@ export class Store {
     if (post && pathname === '/admin/bg') return (await this.denied(request)) || this.saveBackground(await request.text());
     if (post && pathname === '/admin/pic') return (await this.denied(request)) || extras.addPicture(this, await request.text(), json);
     if (post && pathname === '/admin/call') return (await this.denied(request)) || extras.saveCall(this, await request.text(), json);
+    if (post && pathname === '/admin/fancard') return (await this.denied(request)) || this.saveFanCard(await request.text());
     let body = {};
     if (post) try { body = JSON.parse((await request.text()).slice(0, 4000)) || {}; } catch {}
 
+    if (post && pathname === '/fancard') return this.openFanCard(request, body);
     if (post && pathname === '/subscribe') {
       if (!validSubscription(body)) return json({ error: 'bad subscription' }, 400);
       if (this.count() >= 50000) return json({ error: 'full' }, 503);
@@ -255,6 +257,47 @@ export class Store {
     await this.storage.put('bg', Uint8Array.from(atob(found[1]), (c) => c.charCodeAt(0)));
     await this.storage.put('bgVersion', Date.now());
     return json({ ok: true });
+  }
+
+  // The fan card and its password stay here: the site's public code holds neither.
+  async fanHash(password) {
+    let salt = await this.storage.get('salt');
+    if (!salt) await this.storage.put('salt', (salt = b64u(crypto.getRandomValues(new Uint8Array(16)))));
+    return b64u(await crypto.subtle.digest('SHA-256', enc.encode(salt + ':fan:' + String(password || '').trim())));
+  }
+
+  async saveFanCard(text) {
+    let body = {};
+    try { body = JSON.parse(text) || {}; } catch {}
+    if (body.remove) {
+      await this.storage.delete('fanCard');
+      await this.storage.delete('fanPass');
+      return json({ ok: true });
+    }
+    const image = String(body.image || ''), password = String(body.password || '').trim();
+    if (image && (image.length > 1400000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image))) return json({ error: 'الصورة كبيرة أو مش مظبوطة' }, 400);
+    if (password && password.length < 4) return json({ error: 'كلمة السر لازم 4 حروف أو أرقام على الأقل' }, 400);
+    if (!image && !(await this.storage.get('fanCard'))) return json({ error: 'اختار صورة الكارت' }, 400);
+    if (!password && !(await this.storage.get('fanPass'))) return json({ error: 'اكتب كلمة سر للمعجبين' }, 400);
+    if (image) await this.storage.put('fanCard', image);
+    if (password) await this.storage.put('fanPass', await this.fanHash(password));
+    return json({ ok: true });
+  }
+
+  // Five wrong guesses from one address stop it for 15 minutes. Kept apart from the admin's own count.
+  async openFanCard(request, { password }) {
+    const image = await this.storage.get('fanCard'), expected = await this.storage.get('fanPass');
+    if (!image || !expected) return json({ error: 'لسه مفيش كارت' }, 404);
+    const ip = 'fan:' + (await this.fingerprint(request));
+    this.sql.exec('DELETE FROM fails WHERE at < ?', Date.now() - 15 * 60 * 1000);
+    const row = this.sql.exec('SELECT n, at FROM fails WHERE ip = ?', ip).toArray()[0];
+    if (row && row.n >= 5) return json({ error: 'محاولات كتير، استنى ربع ساعة' }, 429);
+    if ((await this.fanHash(password)) !== expected) {
+      this.sql.exec('INSERT OR REPLACE INTO fails (ip, n, at) VALUES (?, ?, ?)', ip, (row ? row.n : 0) + 1, Date.now());
+      return json({ error: 'كلمة السر غلط' }, 401);
+    }
+    this.sql.exec('DELETE FROM fails WHERE ip = ?', ip);
+    return json({ image });
   }
 
   // Sends one batch and returns where to continue from.

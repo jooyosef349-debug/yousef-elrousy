@@ -101,6 +101,22 @@ assert.deepEqual((await extra()).quiz, [{ q: 'س', right: 'أ', wrong: ['ب'] }]
 assert.equal((await call('/admin/call', { remove: true }, ok)).status, 200);
 assert.equal((await extra()).call, 0);
 
+const fan = (password) => call('/fancard', { password });
+assert.equal((await fan('1234')).status, 404);
+assert.equal((await call('/admin/fancard', { image: jpeg, password: 'fan77' }, 'nope')).status, 401);
+assert.equal((await call('/admin/fancard', { image: jpeg }, ok)).status, 400);
+assert.equal((await call('/admin/fancard', { image: jpeg, password: 'fan77' }, ok)).status, 200);
+assert.equal((await (await fan('fan77')).json()).image, jpeg);
+assert(!JSON.stringify(await extra()).includes('fan77'));
+assert.equal((await call('/admin/fancard', { password: 'new88' }, ok)).status, 200);
+assert.equal((await fan('fan77')).status, 401);
+assert.equal((await fan('new88')).status, 200);
+for (let i = 0; i < 5; i++) assert.equal((await fan('x')).status, 401);
+assert.equal((await fan('new88')).status, 429);
+assert.equal((await call('/admin/stats', {}, ok)).status, 200);
+await call('/admin/fancard', { remove: true }, ok);
+assert.equal((await fan('new88')).status, 404);
+
 globalThis.fetch = async () => new Response(null, { status: 410 });
 assert.equal((await (await call('/admin/send', { title: 'a', message: 'b' }, ok)).json()).removed, 1);
 for (let i = 0; i < 5; i++) assert.equal((await call('/admin/stats', {}, 'wrong')).status, 401);

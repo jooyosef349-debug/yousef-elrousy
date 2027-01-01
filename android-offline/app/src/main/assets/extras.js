@@ -248,6 +248,18 @@
     photo.src = 'about.jpg';
   }
 
+  // ---- fan card: the server hands it over only for the password the owner gives out ----
+  function fanCard() {
+    const body = open('كارت المعجبين 🎫'), pass = el('input', { type: 'password', maxLength: 40, placeholder: 'كلمة السر' }), out = el('div');
+    body.append(card('الكارت ده للمعجبين بس.\nاكتب كلمة السر اللي الروسي ادهالك.'), pass, button('افتح الكارت', async () => {
+      try {
+        const { image } = await api('/fancard', { password: pass.value });
+        $('.note', body)?.remove(); pass.value = '';
+        out.replaceChildren(el('img', { src: image, alt: 'كارت المعجبين', style: 'width:100%;margin-top:10px' }), card('خد سكرين شوت واحتفظ بيه ❤️'));
+      } catch (e) { out.replaceChildren(); note(body, e.message); }
+    }), out);
+  }
+
   // ---- home icons ----
   const apps = $('.apps');
   const icon = (id, glyph, label, colorsCss, onclick) => el('button', { type: 'button', className: 'app', id, onclick },
@@ -259,6 +271,7 @@
       ['📊', 'التصويت', poll], ['💌', 'رسالة للروسي', guestbook], ['❤️', 'قلوب', hearts], ['🎮', 'امسك الروسي', game]])),
     icon('appMedia', '🎬', 'المحتوى', 'linear-gradient(135deg,#0ea5e9,#1e3a8a)', () => menu('المحتوى', [
       ['⭕', 'ستوري', story], ['🖼️', 'الصور', gallery], ['⭐', 'فيديو الأسبوع', weekly], ['⏳', 'اللايف الجاي', nextLive], ['🗓️', 'جدول اللايفات', schedule]])),
+    icon('appFanCard', '🎫', 'كارت المعجبين', 'linear-gradient(135deg,#f59e0b,#b45309)', fanCard),
     icon('appCall', '📞', 'مكالمة', 'linear-gradient(135deg,#22c55e,#15803d)', phoneCall),
     icon('appQuiz', '🧠', 'تعرفني؟', 'linear-gradient(135deg,#6366f1,#312e81)', quiz));
 
@@ -309,7 +322,7 @@
   // ---- inside the admin: a grid of files, one for each section ----
   const mine = [['📥', 'الرسايل', '📥'], ['🔴', 'أنا لايف', '#admLive'], ['📣', 'ابعت إشعار', '#admSend'], ['⏳', 'ميعاد اللايف', '⏳'], ['🗓️', 'الجدول', '🗓️'],
     ['🎬', 'فيديوهاتي', '#admVideos'], ['⭐', 'فيديو الأسبوع', '⭐'], ['🖼️', 'ستوري وصور', '🖼️'], ['📞', 'المكالمة', '📞'], ['🧠', 'الأسئلة', '🧠'], ['📊', 'التصويت', '📊'],
-    ['🪪', 'كارنيهي', '🪪'], ['✍️', 'جمل القفل', '✍️'], ['🔗', 'اللينكات', '🔗'], ['🌄', 'الخلفية', '#admBg'], ['👤', 'مين أنا', '#admAbout']];
+    ['🪪', 'كارنيهي', '🪪'], ['🎫', 'كارت المعجبين', '🎫'], ['✍️', 'جمل القفل', '✍️'], ['🔗', 'اللينكات', '🔗'], ['🌄', 'الخلفية', '#admBg'], ['👤', 'مين أنا', '#admAbout']];
   let wanted = null;
   // Shows either the files, or the one section whose file was opened.
   function showFiles() {
@@ -402,8 +415,17 @@
     const asData = (f) => new Promise((done, fail) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.onerror = () => fail(new Error('مقدرتش أقرا الملف')); r.readAsDataURL(f); });
     const question = input('سؤال التصويت'), options = [0, 1, 2, 3].map((i) => input('اختيار ' + (i + 1)));
     const myCard = el('div');
+    const fanFile = input('', 'file'), fanPass = input('كلمة سر المعجبين (4 على الأقل)');
+    fanFile.accept = 'image/*';
     box.append(
       section('🪪 كارنيهي', button('اعرض الكارنيه', () => ownerCard(myCard), 'btn primary'), myCard),
+      section('🎫 كارت المعجبين', el('small', { textContent: 'اختار صورة الكارت واكتب كلمة السر اللي هتديها للمعجبين' }), fanFile, fanPass,
+        save('حفظ', async () => {
+          say('بنرفع...');
+          await call('/admin/fancard', { image: fanFile.files[0] ? await shrink(fanFile.files[0]) : '', password: fanPass.value });
+          fanFile.value = ''; fanPass.value = ''; say('اتحفظ ✅ جربه من أيقونة كارت المعجبين');
+        }),
+        button('امسح الكارت', run(async () => { await call('/admin/fancard', { remove: true }); say('اتمسح ✅'); }), 'btn')),
       section('📥 رسايل الجمهور والإحصائيات', button('حدّث', run(loadInbox), 'btn'), inbox),
       section('🖼️ ستوري وصور', kind, file, save('ارفع الصورة', async () => {
         if (!file.files[0]) throw new Error('اختار صورة الأول');
