@@ -130,6 +130,27 @@
   }
   const schedule = (back) => open('جدول اللايفات', back).append(card(data.schedule || 'لسه مفيش جدول.'));
 
+  // ---- hidden room: five quick taps on the lock screen clock ----
+  function secretRoom() {
+    const body = open('الأوضة السرية 🔑'), name = el('input', { maxLength: 30, placeholder: 'اسمك على تيك توك' });
+    body.append(
+      el('div', { style: 'text-align:center' }, el('img', { src: 'about.jpg', alt: '', style: 'width:170px;height:220px;object-fit:cover' }), el('h2', { textContent: 'لقيتها 👀' })),
+      card('مش أي حد يوصل هنا. اكتب اسمك على تيك توك، عشان الروسي يعرف مين اللي لقاها وبالترتيب.\nالرسالة دي بتظهر للروسي بس.'),
+      name,
+      button('سجّل إني لقيتها', async () => {
+        if (store.get('secret')) return note(body, 'إنت مسجّل خلاص ✅');
+        if (!name.value.trim()) return note(body, 'اكتب اسمك الأول');
+        try { await api('/guest', { name: name.value, text: '🔑 لقيت الأوضة السرية' }); store.set('secret', '1'); note(body, 'اتسجلت ✅ خلي السر بينا 🤫'); } catch (e) { note(body, e.message); }
+      }));
+  }
+  let taps = 0, lastTap = 0;
+  $('#lockTime')?.addEventListener('click', () => {
+    const now = Date.now();
+    taps = now - lastTap < 900 ? taps + 1 : 1;
+    lastTap = now;
+    if (taps >= 5) { taps = 0; secretRoom(); }
+  });
+
   // ---- incoming call: plays the message the owner recorded ----
   function phoneCall() {
     if (!data.call) return open('مكالمة', close).append(card('الروسي لسه مسجلش رسالته. ارجعله قريب 📞'));
