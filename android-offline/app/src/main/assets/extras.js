@@ -255,7 +255,27 @@
       try {
         const { image } = await api('/fancard', { password: pass.value });
         $('.note', body)?.remove(); pass.value = '';
-        out.replaceChildren(el('img', { src: image, alt: 'كارت المعجبين', style: 'width:100%;margin-top:10px' }), card('خد سكرين شوت واحتفظ بيه ❤️'));
+        const art = new Image();
+        art.src = image;
+        await art.decode();
+        const view = el('canvas', { width: art.width, height: art.height, style: 'width:100%;margin-top:10px' }), who = el('input', { maxLength: 24, placeholder: 'اكتب اسمك على الكارت' });
+        // The card leaves a box for the name; its place is measured on the 1536 by 1024 design.
+        const draw = () => {
+          const ctx = view.getContext('2d'), k = view.width / 1536, name = who.value.trim();
+          ctx.drawImage(art, 0, 0);
+          if (!name) return;
+          ctx.fillStyle = '#0b0b0b';
+          ctx.fillRect(350 * k, 526 * k, 766 * k, 100 * k);
+          ctx.fillStyle = '#f4f1ea';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.direction = 'rtl';
+          ctx.font = '700 ' + 70 * k + 'px system-ui, sans-serif';
+          ctx.fillText(name, 733 * k, 576 * k, 740 * k);
+        };
+        who.oninput = draw;
+        draw();
+        out.replaceChildren(who, view, card('اكتب اسمك، وبعدين خد سكرين شوت واحتفظ بيه ❤️'));
       } catch (e) { out.replaceChildren(); note(body, e.message); }
     }), out);
   }
