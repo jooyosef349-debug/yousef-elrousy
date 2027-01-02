@@ -248,34 +248,32 @@
     photo.src = 'about.jpg';
   }
 
-  // ---- fan card: the server hands it over only for the password the owner gives out ----
+  // ---- fan card: the owner writes each fan's name; the server hands it over only for that fan's password ----
+  async function drawCard({ image, name, no }) {
+    const art = new Image();
+    art.src = image;
+    await art.decode();
+    const view = el('canvas', { width: art.width, height: art.height, style: 'width:100%;margin-top:10px' });
+    const ctx = view.getContext('2d'), k = view.width / 1536;
+    ctx.drawImage(art, 0, 0);
+    // The places of the name box and the member number are measured on the 1536 by 1024 design.
+    const write = (text, box, at, color, font, direction) => {
+      ctx.fillStyle = '#080808';
+      ctx.fillRect(...box.map((v) => v * k));
+      Object.assign(ctx, { fillStyle: color, textAlign: 'center', textBaseline: 'middle', direction, font: font[0] + ' ' + font[1] * k + 'px system-ui, sans-serif' });
+      ctx.fillText(text, at[0] * k, at[1] * k, (box[2] - 20) * k);
+    };
+    write(name, [350, 526, 766, 100], [733, 576], '#f4f1ea', ['700', 70], 'rtl');
+    write('2Y242' + String(no).padStart(4, '0'), [490, 712, 280, 46], [630, 734], '#e8e6e0', ['500', 38], 'ltr');
+    return view;
+  }
   function fanCard() {
     const body = open('كارت المعجبين 🎫'), pass = el('input', { type: 'password', maxLength: 40, placeholder: 'كلمة السر' }), out = el('div');
     body.append(card('الكارت ده للمعجبين بس.\nاكتب كلمة السر اللي الروسي ادهالك.'), pass, button('افتح الكارت', async () => {
       try {
-        const { image } = await api('/fancard', { password: pass.value });
+        const view = await drawCard(await api('/fancard', { password: pass.value }));
         $('.note', body)?.remove(); pass.value = '';
-        const art = new Image();
-        art.src = image;
-        await art.decode();
-        const view = el('canvas', { width: art.width, height: art.height, style: 'width:100%;margin-top:10px' }), who = el('input', { maxLength: 24, placeholder: 'اكتب اسمك على الكارت' });
-        // The card leaves a box for the name; its place is measured on the 1536 by 1024 design.
-        const draw = () => {
-          const ctx = view.getContext('2d'), k = view.width / 1536, name = who.value.trim();
-          ctx.drawImage(art, 0, 0);
-          if (!name) return;
-          ctx.fillStyle = '#0b0b0b';
-          ctx.fillRect(350 * k, 526 * k, 766 * k, 100 * k);
-          ctx.fillStyle = '#f4f1ea';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.direction = 'rtl';
-          ctx.font = '700 ' + 70 * k + 'px system-ui, sans-serif';
-          ctx.fillText(name, 733 * k, 576 * k, 740 * k);
-        };
-        who.oninput = draw;
-        draw();
-        out.replaceChildren(who, view, card('اكتب اسمك، وبعدين خد سكرين شوت واحتفظ بيه ❤️'));
+        out.replaceChildren(view, card('خد سكرين شوت واحتفظ بيه ❤️'));
       } catch (e) { out.replaceChildren(); note(body, e.message); }
     }), out);
   }
@@ -435,17 +433,29 @@
     const asData = (f) => new Promise((done, fail) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.onerror = () => fail(new Error('مقدرتش أقرا الملف')); r.readAsDataURL(f); });
     const question = input('سؤال التصويت'), options = [0, 1, 2, 3].map((i) => input('اختيار ' + (i + 1)));
     const myCard = el('div');
-    const fanFile = input('', 'file'), fanPass = input('كلمة سر المعجبين (4 على الأقل)');
+    const fanFile = input('', 'file'), fanName = input('اسم المعجب'), fanPass = input('كلمة سر للمعجب ده (4 على الأقل)');
     fanFile.accept = 'image/*';
+    fanName.maxLength = 24;
+    const fanView = el('div'), fanList = el('div');
+    const fanSend = async (body) => {
+      const d = await call('/admin/fancard', body);
+      fanList.replaceChildren(card(d.hasCard ? 'صورة الكارت متحفظة ✅ · المعجبين: ' + d.fans.length : 'لسه مرفعتش صورة الكارت'),
+        ...d.fans.map((f) => el('div', { className: 'cardx' }, f.no + '. ' + f.name, button('امسح', run(() => fanSend({ removeFan: f.no })), 'btnx grey'))));
+      return d;
+    };
     box.append(
       section('🪪 كارنيهي', button('اعرض الكارنيه', () => ownerCard(myCard), 'btn primary'), myCard),
-      section('🎫 كارت المعجبين', el('small', { textContent: 'اختار صورة الكارت واكتب كلمة السر اللي هتديها للمعجبين' }), fanFile, fanPass,
-        save('حفظ', async () => {
-          say('بنرفع...');
-          await call('/admin/fancard', { image: fanFile.files[0] ? await shrink(fanFile.files[0]) : '', password: fanPass.value });
-          fanFile.value = ''; fanPass.value = ''; say('اتحفظ ✅ جربه من أيقونة كارت المعجبين');
+      section('🎫 كارت المعجبين', el('small', { textContent: '١) ارفع صورة الكارت مرة واحدة' }), fanFile,
+        save('ارفع الكارت', async () => {
+          if (!fanFile.files[0]) throw new Error('اختار صورة الكارت الأول');
+          say('بنرفع...'); await fanSend({ image: await shrink(fanFile.files[0]) }); fanFile.value = ''; say('الكارت اترفع ✅');
         }),
-        button('امسح الكارت', run(async () => { await call('/admin/fancard', { remove: true }); say('اتمسح ✅'); }), 'btn')),
+        el('small', { textContent: '٢) لكل معجب: اكتب اسمه وكلمة سر خاصة بيه' }), fanName, fanPass,
+        save('اعمل كارت للمعجب', async () => {
+          if (!fanName.value.trim()) throw new Error('اكتب اسم المعجب');
+          const d = await fanSend({ name: fanName.value, password: fanPass.value });
+          fanView.replaceChildren(await drawCard(d.added)); fanName.value = ''; fanPass.value = ''; say('اتعمل ✅ ابعتله كلمة السر، أو سكرين شوت للكارت');
+        }), fanView, fanList),
       section('📥 رسايل الجمهور والإحصائيات', button('حدّث', run(loadInbox), 'btn'), inbox),
       section('🖼️ ستوري وصور', kind, file, save('ارفع الصورة', async () => {
         if (!file.files[0]) throw new Error('اختار صورة الأول');
@@ -489,5 +499,6 @@
       if (d.poll) { question.value = d.poll.question; d.poll.options.forEach((o, i) => { options[i].value = o; }); }
     }).catch(() => {});
     loadInbox().catch((e) => say(e.message)); loadPics().catch(() => {});
+    fanSend({}).catch(() => {});
   });
 })();

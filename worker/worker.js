@@ -266,38 +266,59 @@ export class Store {
     return b64u(await crypto.subtle.digest('SHA-256', enc.encode(salt + ':fan:' + String(password || '').trim())));
   }
 
+  // One card picture; every fan has their own password, and the owner writes their name.
   async saveFanCard(text) {
     let body = {};
     try { body = JSON.parse(text) || {}; } catch {}
     if (body.remove) {
       await this.storage.delete('fanCard');
-      await this.storage.delete('fanPass');
+      await this.storage.delete('fans');
       return json({ ok: true });
     }
-    const image = String(body.image || ''), password = String(body.password || '').trim();
-    if (image && (image.length > 1400000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image))) return json({ error: 'الصورة كبيرة أو مش مظبوطة' }, 400);
-    if (password && password.length < 4) return json({ error: 'كلمة السر لازم 4 حروف أو أرقام على الأقل' }, 400);
-    if (!image && !(await this.storage.get('fanCard'))) return json({ error: 'اختار صورة الكارت' }, 400);
-    if (!password && !(await this.storage.get('fanPass'))) return json({ error: 'اكتب كلمة سر للمعجبين' }, 400);
-    if (image) await this.storage.put('fanCard', image);
-    if (password) await this.storage.put('fanPass', await this.fanHash(password));
-    return json({ ok: true });
+    let fans = (await this.storage.get('fans')) || [];
+    const image = String(body.image || ''), name = String(body.name || '').trim().slice(0, 24), password = String(body.password || '').trim();
+    if (image) {
+      if (image.length > 1400000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image)) return json({ error: 'الصورة كبيرة أو مش مظبوطة' }, 400);
+      await this.storage.put('fanCard', image);
+    }
+    if (body.removeFan) {
+      fans = fans.filter((f) => f.no !== Number(body.removeFan));
+      await this.storage.put('fans', fans);
+    }
+    let added;
+    if (name || password) {
+      if (!(await this.storage.get('fanCard'))) return json({ error: 'ارفع صورة الكارت الأول' }, 400);
+      if (!name) return json({ error: 'اكتب اسم المعجب' }, 400);
+      if (password.length < 4) return json({ error: 'كلمة السر لازم 4 حروف أو أرقام على الأقل' }, 400);
+      const hash = await this.fanHash(password), old = fans.find((f) => f.name === name);
+      if (fans.some((f) => f.hash === hash && f !== old)) return json({ error: 'كلمة السر دي واخدها معجب تاني' }, 400);
+      if (!old && fans.length >= 500) return json({ error: 'وصلت لأقصى عدد' }, 400);
+      if (old) { old.hash = hash; added = old; } else {
+        const no = ((await this.storage.get('fanNo')) || 0) + 1;
+        await this.storage.put('fanNo', no);
+        fans.push((added = { no, name, hash }));
+      }
+      await this.storage.put('fans', fans);
+    }
+    const card = await this.storage.get('fanCard');
+    return json({ hasCard: !!card, fans: fans.map(({ no, name }) => ({ no, name })), ...(added ? { added: { no: added.no, name: added.name, image: card } } : {}) });
   }
 
   // Five wrong guesses from one address stop it for 15 minutes. Kept apart from the admin's own count.
   async openFanCard(request, { password }) {
-    const image = await this.storage.get('fanCard'), expected = await this.storage.get('fanPass');
-    if (!image || !expected) return json({ error: 'لسه مفيش كارت' }, 404);
+    const image = await this.storage.get('fanCard'), fans = (await this.storage.get('fans')) || [];
+    if (!image || !fans.length) return json({ error: 'لسه مفيش كارت' }, 404);
     const ip = 'fan:' + (await this.fingerprint(request));
     this.sql.exec('DELETE FROM fails WHERE at < ?', Date.now() - 15 * 60 * 1000);
     const row = this.sql.exec('SELECT n, at FROM fails WHERE ip = ?', ip).toArray()[0];
     if (row && row.n >= 5) return json({ error: 'محاولات كتير، استنى ربع ساعة' }, 429);
-    if ((await this.fanHash(password)) !== expected) {
+    const hash = await this.fanHash(password), fan = fans.find((f) => f.hash === hash);
+    if (!fan) {
       this.sql.exec('INSERT OR REPLACE INTO fails (ip, n, at) VALUES (?, ?, ?)', ip, (row ? row.n : 0) + 1, Date.now());
       return json({ error: 'كلمة السر غلط' }, 401);
     }
     this.sql.exec('DELETE FROM fails WHERE ip = ?', ip);
-    return json({ image });
+    return json({ image, name: fan.name, no: fan.no });
   }
 
   // Sends one batch and returns where to continue from.
