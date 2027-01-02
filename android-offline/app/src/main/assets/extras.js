@@ -267,15 +267,26 @@
     write('2Y242' + String(no).padStart(4, '0'), [490, 712, 280, 46], [630, 734], '#e8e6e0', ['500', 38], 'ltr');
     return view;
   }
+  // A browser can save the picture as a file; the app's web view cannot, so there it is a screenshot.
+  function savable(view) {
+    if (window.APP_VERSION || /; wv\)/.test(navigator.userAgent)) return card('الكارت محفوظ هنا ❤️ ولو عاوزه في الصور خد سكرين شوت.');
+    return button('احفظ الكارت في الموبايل', () => view.toBlob((b) => { const a = el('a', { href: URL.createObjectURL(b), download: 'fan-card.jpg' }); document.body.append(a); a.click(); a.remove(); }, 'image/jpeg', .92));
+  }
+  // The password is kept on the fan's phone, so the card opens by itself next time, until the owner removes it.
   function fanCard() {
     const body = open('كارت المعجبين 🎫'), pass = el('input', { type: 'password', maxLength: 40, placeholder: 'كلمة السر' }), out = el('div');
-    body.append(card('الكارت ده للمعجبين بس.\nاكتب كلمة السر اللي الروسي ادهالك.'), pass, button('افتح الكارت', async () => {
+    const show = async (password) => {
       try {
-        const view = await drawCard(await api('/fancard', { password: pass.value }));
-        $('.note', body)?.remove(); pass.value = '';
-        out.replaceChildren(view, card('خد سكرين شوت واحتفظ بيه ❤️'));
-      } catch (e) { out.replaceChildren(); note(body, e.message); }
-    }), out);
+        const view = await drawCard(await api('/fancard', { password }));
+        store.set('fanPass', password); $('.note', body)?.remove(); pass.value = '';
+        out.replaceChildren(view, savable(view));
+      } catch (e) {
+        if (e.message === 'كلمة السر غلط' && password === store.get('fanPass')) store.set('fanPass', '');
+        out.replaceChildren(); note(body, e.message);
+      }
+    };
+    body.append(card('الكارت ده للمعجبين بس.\nاكتب كلمة السر اللي الروسي ادهالك.'), pass, button('افتح الكارت', () => show(pass.value)), out);
+    if (store.get('fanPass')) show(store.get('fanPass'));
   }
 
   // ---- home icons ----
@@ -440,7 +451,9 @@
     const fanSend = async (body) => {
       const d = await call('/admin/fancard', body);
       fanList.replaceChildren(card(d.hasCard ? 'صورة الكارت متحفظة ✅ · المعجبين: ' + d.fans.length : 'لسه مرفعتش صورة الكارت'),
-        ...d.fans.map((f) => el('div', { className: 'cardx' }, f.no + '. ' + f.name, button('امسح', run(() => fanSend({ removeFan: f.no })), 'btnx grey'))));
+        ...d.fans.map((f) => el('div', { className: 'cardx' }, f.no + '. ' + f.name,
+          button('اعرض الكارت', run(async () => { const view = await drawCard((await fanSend({ show: f.no })).added); fanView.replaceChildren(view, savable(view)); fanView.scrollIntoView({ block: 'nearest' }); })),
+          button('امسح', run(() => fanSend({ removeFan: f.no })), 'btnx grey'))));
       return d;
     };
     box.append(
@@ -454,7 +467,7 @@
         save('اعمل كارت للمعجب', async () => {
           if (!fanName.value.trim()) throw new Error('اكتب اسم المعجب');
           const d = await fanSend({ name: fanName.value, password: fanPass.value });
-          fanView.replaceChildren(await drawCard(d.added)); fanName.value = ''; fanPass.value = ''; say('اتعمل ✅ ابعتله كلمة السر، أو سكرين شوت للكارت');
+          const view = await drawCard(d.added); fanView.replaceChildren(view, savable(view)); fanName.value = ''; fanPass.value = ''; say('اتعمل ✅ ابعتله كلمة السر، أو سكرين شوت للكارت');
         }), fanView, fanList),
       section('📥 رسايل الجمهور والإحصائيات', button('حدّث', run(loadInbox), 'btn'), inbox),
       section('🖼️ ستوري وصور', kind, file, save('ارفع الصورة', async () => {

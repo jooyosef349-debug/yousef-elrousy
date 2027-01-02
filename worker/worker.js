@@ -300,6 +300,7 @@ export class Store {
       }
       await this.storage.put('fans', fans);
     }
+    if (body.show) added = fans.find((f) => f.no === Number(body.show));
     const card = await this.storage.get('fanCard');
     return json({ hasCard: !!card, fans: fans.map(({ no, name }) => ({ no, name })), ...(added ? { added: { no: added.no, name: added.name, image: card } } : {}) });
   }

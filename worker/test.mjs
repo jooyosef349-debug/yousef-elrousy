@@ -113,6 +113,7 @@ assert.equal((await (await mine({ name: 'منى', password: 'new88' })).json()).
 const got = await (await fan('new88')).json();
 assert.deepEqual([got.name, got.no, got.image === jpeg], ['منى', 2, true]);
 assert(!JSON.stringify(await (await mine({})).json()).includes('hash'));
+assert.equal((await (await mine({ show: 1 })).json()).added.name, 'علي');
 assert.equal((await (await mine({ removeFan: 2 })).json()).fans.length, 1);
 assert.equal((await fan('new88')).status, 401);
 for (let i = 0; i < 4; i++) assert.equal((await fan('x')).status, 401);
