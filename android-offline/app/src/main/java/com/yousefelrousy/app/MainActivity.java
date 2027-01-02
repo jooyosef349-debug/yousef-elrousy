@@ -9,7 +9,12 @@ import android.os.Build;
 import android.provider.Settings;
 import android.widget.Toast;
 import android.content.ActivityNotFoundException;
+import android.content.ContentValues;
 import android.content.Intent;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import java.io.OutputStream;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -37,6 +42,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         web.setBackgroundColor(0xFF07070B);
+        web.addJavascriptInterface(new Saver(), "AppSave");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
@@ -92,6 +98,30 @@ public class MainActivity extends Activity {
         // The live page, so changes arrive by themselves; the bundled copy is used offline.
         web.loadUrl(LIVE);
         setContentView(web);
+    }
+
+    // Lets the page put a picture (the fan card) in the phone's photos. It can do nothing else.
+    // Below Android 10 this would need the storage permission, so those phones take a screenshot.
+    private class Saver {
+        @JavascriptInterface
+        public boolean image(String data) {
+            String head = "data:image/jpeg;base64,";
+            if (Build.VERSION.SDK_INT < 29 || data == null || !data.startsWith(head) || data.length() > 3000000) return false;
+            try {
+                byte[] bytes = Base64.decode(data.substring(head.length()), Base64.DEFAULT);
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Images.Media.DISPLAY_NAME, "fan-card-" + System.currentTimeMillis() + ".jpg");
+                values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) return false;
+                try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                    out.write(bytes);
+                }
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
     }
 
     private boolean enabled() {

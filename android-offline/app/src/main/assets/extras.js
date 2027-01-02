@@ -267,9 +267,15 @@
     write('2Y242' + String(no).padStart(4, '0'), [490, 712, 280, 46], [630, 734], '#e8e6e0', ['500', 38], 'ltr');
     return view;
   }
-  // A browser can save the picture as a file; the app's web view cannot, so there it is a screenshot.
+  // The app saves through its own bridge and a browser downloads. An older app has neither.
   function savable(view) {
-    if (window.APP_VERSION || /; wv\)/.test(navigator.userAgent)) return card('الكارت محفوظ هنا ❤️ ولو عاوزه في الصور خد سكرين شوت.');
+    if (window.AppSave) {
+      const b = button('احفظ الكارت في الصور', () => {
+        b.textContent = window.AppSave.image(view.toDataURL('image/jpeg', .92)) ? 'اتحفظ في الصور ✅' : 'مقدرتش أحفظه، خد سكرين شوت';
+      });
+      return b;
+    }
+    if (window.APP_VERSION || /; wv\)/.test(navigator.userAgent)) return el('div', {}, card('عشان تحفظه في الصور نزّل آخر نسخة من التطبيق، أو خد سكرين شوت.'), link('نزّل آخر نسخة', 'https://github.com/jooyosef349-debug/yousef-elrousy/releases/latest/download/yousef-elrousy.apk'));
     return button('احفظ الكارت في الموبايل', () => view.toBlob((b) => { const a = el('a', { href: URL.createObjectURL(b), download: 'fan-card.jpg' }); document.body.append(a); a.click(); a.remove(); }, 'image/jpeg', .92));
   }
   // The password is kept on the fan's phone, so the card opens by itself next time, until the owner removes it.
